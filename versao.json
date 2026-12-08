@@ -1,5 +1,5 @@
 {
- "notas": "Correcao: o aviso de atualizacao agora aparece SOZINHO quando o programa abre (antes ele so aparecia no botao manual).",
- "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.2/LiveWallStudio-Setup.exe",
- "versao": "0.8.2"
+ "notas": "Atualizador reforcado: confere o download antes de instalar e registra cada passo num diario (update-log.txt) — se algo falhar, da pra saber exatamente onde.",
+ "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.3/LiveWallStudio-Setup.exe",
+ "versao": "0.8.3"
 }
