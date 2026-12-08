@@ -2,7 +2,7 @@
 ; Gere tudo com CRIAR_INSTALADOR.bat (ele compila o .exe e depois este instalador).
 
 #define AppNome "LiveWall Studio"
-#define AppVersao "0.8.6"
+#define AppVersao "0.8.7"
 #define AppExe "LiveWallStudio.exe"
 
 [Setup]
@@ -19,7 +19,7 @@ SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=icone.ico
 PrivilegesRequired=lowest
-UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayIcon={app}\icone.ico
 
 [Languages]
 Name: "portuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
@@ -30,12 +30,13 @@ Name: "startup"; Description: "Iniciar o LiveWall Studio com o Windows"; GroupDe
 
 [Files]
 Source: "dist\LiveWallStudio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "icone.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppNome}"; Filename: "{app}\{#AppExe}"
-Name: "{group}\Desinstalar {#AppNome}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppNome}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
-Name: "{userstartup}\{#AppNome}"; Filename: "{app}\{#AppExe}"; Parameters: "--minimizado"; Tasks: startup
+Name: "{group}\{#AppNome}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\icone.ico"
+Name: "{group}\Desinstalar {#AppNome}"; Filename: "{uninstallexe}"; IconFilename: "{app}\icone.ico"
+Name: "{autodesktop}\{#AppNome}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\icone.ico"; Tasks: desktopicon
+Name: "{userstartup}\{#AppNome}"; Filename: "{app}\{#AppExe}"; Parameters: "--minimizado"; IconFilename: "{app}\icone.ico"; Tasks: startup
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Abrir o {#AppNome} agora"; Flags: nowait postinstall skipifsilent
