@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.1"
+VERSAO = "0.8.2"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -483,6 +483,12 @@ def montar_interface():
         pronto = Signal(str)
         erro = Signal(str)
 
+    class _SinaisChecagem(QObject):
+        # A checagem roda numa thread; o AVISO precisa voltar pra tela por
+        # sinal (QTimer.singleShot vindo de outra thread nao dispara —
+        # foi o defeito que escondia o aviso de atualizacao na abertura).
+        achou = Signal(dict)
+
     class FiltroHover(QObject):
         """Toca a prévia do cartão só com o mouse por cima (performance):
         sem hover, o cartão mostra a foto parada do vídeo."""
@@ -520,6 +526,8 @@ def montar_interface():
             self.modo_grade = True
             self.pagina = "wallpapers"
 
+            self._sinais_checagem = _SinaisChecagem()
+            self._sinais_checagem.achou.connect(self._oferecer_update)
             # pré-visualizações animadas dos cartões
             self._previews = []
             self._fundos = {}
@@ -729,7 +737,7 @@ def montar_interface():
             def alvo():
                 info = verificar_atualizacao()
                 if info:
-                    QTimer.singleShot(0, lambda: self._oferecer_update(info))
+                    self._sinais_checagem.achou.emit(info)
             threading.Thread(target=alvo, daemon=True).start()
 
         def _verificar_manual(self):
