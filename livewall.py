@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.0"
+VERSAO = "0.8.1"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -411,7 +411,8 @@ def montar_interface():
     from PySide6.QtWidgets import (
         QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
         QPushButton, QLabel, QLineEdit, QComboBox, QScrollArea, QFrame, QFileDialog,
-        QSlider, QCheckBox, QSpinBox, QMessageBox, QStackedWidget, QSizePolicy, QProgressDialog, QStackedLayout)
+        QSlider, QCheckBox, QSpinBox, QMessageBox, QStackedWidget, QSizePolicy, QProgressDialog, QStackedLayout,
+        QSystemTrayIcon, QMenu)
 
     estado = carregar_estado()
 
@@ -576,6 +577,26 @@ def montar_interface():
             self._energia_pausou = False
             QTimer.singleShot(5000, self._checar_update_inicio)
 
+            # bandeja do relogio: fechar a janela esconde o programa na
+            # bandeja (o wallpaper continua); o ninja fica ao lado do relogio.
+            self._sair_de_verdade = False
+            self.tray = None
+            if QSystemTrayIcon.isSystemTrayAvailable():
+                self.tray = QSystemTrayIcon(self)
+                _ic = caminho_icone()
+                if _ic:
+                    self.tray.setIcon(QIcon(_ic))
+                self.tray.setToolTip(APP_NOME)
+                _menu = QMenu()
+                _abrir = _menu.addAction("Abrir " + APP_NOME)
+                _abrir.triggered.connect(self._mostrar_da_bandeja)
+                _menu.addSeparator()
+                _sair = _menu.addAction("Sair")
+                _sair.triggered.connect(self._sair)
+                self.tray.setContextMenu(_menu)
+                self.tray.activated.connect(self._tray_clicado)
+                self.tray.show()
+
         # ---------- menu lateral ----------
         def _montar_menu(self):
             menu = QWidget(); menu.setFixedWidth(180)
@@ -602,6 +623,33 @@ def montar_interface():
             info.setObjectName("suave"); info.setWordWrap(True)
             v.addWidget(info)
             return menu
+
+        def _tray_clicado(self, motivo):
+            if motivo == QSystemTrayIcon.ActivationReason.DoubleClick:
+                self._mostrar_da_bandeja()
+
+        def _mostrar_da_bandeja(self):
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
+        def _sair(self):
+            self._sair_de_verdade = True
+            QApplication.instance().quit()
+
+        def closeEvent(self, evento):
+            if self.tray is not None and not self._sair_de_verdade:
+                evento.ignore()
+                self.hide()
+                if not self.estado["config"].get("avisou_bandeja"):
+                    self.estado["config"]["avisou_bandeja"] = True
+                    self._salvar()
+                    self.tray.showMessage(APP_NOME,
+                        "Continuo rodando aqui na bandeja, ao lado do relogio. "
+                        "Clique duas vezes no ninja para abrir de novo.",
+                        QSystemTrayIcon.MessageIcon.Information, 5000)
+            else:
+                super().closeEvent(evento)
 
         def changeEvent(self, evento):
             super().changeEvent(evento)
