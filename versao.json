@@ -1,5 +1,5 @@
 {
- "notas": "Novidade: ao fechar a janela, o programa fica na bandeja ao lado do relogio (o ninja!) e o wallpaper continua tocando. Clique duas vezes no ninja para reabrir. Primeira atualizacao entregue pelo botao de atualizar!",
- "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.1/LiveWallStudio-Setup.exe",
- "versao": "0.8.1"
+ "notas": "Correcao: o aviso de atualizacao agora aparece SOZINHO quando o programa abre (antes ele so aparecia no botao manual).",
+ "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.2/LiveWallStudio-Setup.exe",
+ "versao": "0.8.2"
 }
