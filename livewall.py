@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.4"
+VERSAO = "0.8.5"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -333,9 +333,11 @@ def versao_mais_nova(nova, atual):
 
 def verificar_atualizacao():
     # Retorna {versao, url, notas} se houver versao mais nova; senao None. Falha em silencio.
+    import time
     import urllib.request
     try:
-        req = urllib.request.Request(URL_VERSAO, headers={"User-Agent": "LiveWallStudio/" + VERSAO})
+        url = URL_VERSAO + ("&" if "?" in URL_VERSAO else "?") + "t=" + str(int(time.time()))
+        req = urllib.request.Request(url, headers={"User-Agent": "LiveWallStudio/" + VERSAO})
         with urllib.request.urlopen(req, timeout=6) as r:
             dados = json.loads(r.read().decode("utf-8"))
         if dados.get("versao") and dados.get("url") and versao_mais_nova(dados["versao"], VERSAO):
@@ -778,6 +780,7 @@ def montar_interface():
                 QMessageBox.information(self, APP_NOME, "Voce ja esta na versao mais nova (" + VERSAO + ").")
 
         def _oferecer_update(self, info):
+            registrar_erro("update", "aviso exibido: nova versao " + str(info.get("versao")))
             resp = QMessageBox.question(self, "Atualizacao disponivel",
                 "Nova versao do " + APP_NOME + ": " + str(info["versao"]) + " (voce tem a " + VERSAO + ").\n\n"
                 + (info.get("notas") or "") + "\n\nBaixar e instalar agora?")
@@ -790,6 +793,12 @@ def montar_interface():
             barra = QProgressDialog("Baixando a atualizacao...", "Cancelar", 0, 100, self)
             barra.setWindowTitle(APP_NOME); barra.setMinimumDuration(0); barra.setValue(0)
             sinais = _SinaisUpdate()
+            # GUARDAR a referencia na janela! Sem isso o Python coleta o
+            # objeto antes da entrega e o "download pronto" se perde —
+            # foi o defeito que fazia baixar e nunca instalar.
+            if not hasattr(self, "_sinais_vivos"):
+                self._sinais_vivos = []
+            self._sinais_vivos.append(sinais)
             sinais.progresso.connect(barra.setValue)
             sinais.pronto.connect(lambda caminho: self._update_baixado(caminho))
             sinais.erro.connect(lambda msg: QMessageBox.warning(self, APP_NOME, "Nao consegui baixar a atualizacao: " + msg))
