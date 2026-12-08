@@ -2,7 +2,7 @@
 ; Gere tudo com CRIAR_INSTALADOR.bat (ele compila o .exe e depois este instalador).
 
 #define AppNome "LiveWall Studio"
-#define AppVersao "0.8.0"
+#define AppVersao "0.8.1"
 #define AppExe "LiveWallStudio.exe"
 
 [Setup]
