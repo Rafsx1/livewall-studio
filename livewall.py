@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.5"
+VERSAO = "0.8.6"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -347,21 +347,32 @@ def verificar_atualizacao():
     return None
 
 def baixar_arquivo(url, destino, progresso=None):
+    # Ate 3 tentativas: se a conexao engasgar no meio (servidor nao responde,
+    # rede oscila), espera 3 s e tenta de novo sozinho.
+    import time
     import urllib.request
-    req = urllib.request.Request(url, headers={"User-Agent": "LiveWallStudio/" + VERSAO})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        total = int(r.headers.get("Content-Length") or 0)
-        lido = 0
-        with open(destino, "wb") as f:
-            while True:
-                bloco = r.read(65536)
-                if not bloco:
-                    break
-                f.write(bloco)
-                lido += len(bloco)
-                if progresso and total:
-                    progresso(int(lido * 100 / total))
-    return destino
+    ultimo_erro = None
+    for tentativa in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "LiveWallStudio/" + VERSAO})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                total = int(r.headers.get("Content-Length") or 0)
+                lido = 0
+                with open(destino, "wb") as f:
+                    while True:
+                        bloco = r.read(65536)
+                        if not bloco:
+                            break
+                        f.write(bloco)
+                        lido += len(bloco)
+                        if progresso and total:
+                            progresso(int(lido * 100 / total))
+            return destino
+        except Exception as e:
+            ultimo_erro = e
+            registrar_erro("download", f"tentativa {tentativa + 1}/3 falhou: {e}")
+            time.sleep(3)
+    raise ultimo_erro
 
 def arquivo_exe_valido(caminho):
     """Confere se o download é um .exe de verdade (tamanho + assinatura MZ).
