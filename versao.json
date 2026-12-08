@@ -1,5 +1,5 @@
 {
- "notas": "Correcao do atualizador: o recado \"download pronto\" se perdia e a instalacao nunca comecava. Agora ele chega — e a checagem fura o cache do servidor.",
- "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.5/LiveWallStudio-Setup.exe",
- "versao": "0.8.5"
+ "notas": "O download da atualizacao agora tenta de novo sozinho se a conexao engasgar (ate 3 tentativas). Versao do teste definitivo do botao de atualizar.",
+ "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.6/LiveWallStudio-Setup.exe",
+ "versao": "0.8.6"
 }
