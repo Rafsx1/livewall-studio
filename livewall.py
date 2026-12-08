@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.3"
+VERSAO = "0.8.4"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -620,6 +620,9 @@ def montar_interface():
                 _menu = QMenu()
                 _abrir = _menu.addAction("Abrir " + APP_NOME)
                 _abrir.triggered.connect(self._mostrar_da_bandeja)
+                self._acao_pausar_tray = _menu.addAction("⏸ Pausar wallpaper")
+                self._acao_pausar_tray.triggered.connect(self._alternar_pausa)
+                _menu.aboutToShow.connect(self._atualizar_menu_tray)
                 _menu.addSeparator()
                 _sair = _menu.addAction("Sair")
                 _sair.triggered.connect(self._sair)
@@ -653,6 +656,11 @@ def montar_interface():
             info.setObjectName("suave"); info.setWordWrap(True)
             v.addWidget(info)
             return menu
+
+        def _atualizar_menu_tray(self):
+            if getattr(self, "_acao_pausar_tray", None) is not None:
+                self._acao_pausar_tray.setText(
+                    "▶ Continuar wallpaper" if self.estado["pausado"] else "⏸ Pausar wallpaper")
 
         def _tray_clicado(self, motivo):
             if motivo == QSystemTrayIcon.ActivationReason.DoubleClick:
