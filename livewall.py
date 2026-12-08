@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.6"
+VERSAO = "0.8.7"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
