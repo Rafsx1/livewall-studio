@@ -1,5 +1,5 @@
 {
- "notas": "Novidade: o menu do ninja na bandeja ganhou Pausar/Continuar wallpaper. E esta e a versao do teste final: ela deve chegar SO pelo botao de atualizar!",
- "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.4/LiveWallStudio-Setup.exe",
- "versao": "0.8.4"
+ "notas": "Correcao do atualizador: o recado \"download pronto\" se perdia e a instalacao nunca comecava. Agora ele chega — e a checagem fura o cache do servidor.",
+ "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.8.5/LiveWallStudio-Setup.exe",
+ "versao": "0.8.5"
 }
