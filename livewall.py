@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.7"
+VERSAO = "0.9.0"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -71,6 +71,9 @@ def estado_padrao():
             "iniciar_com_windows": False,
             "girar_playlist_min": 0,        # 0 = não girar sozinho
             "modo_telas": "same",           # mesmo wallpaper em todas as telas
+            "tema": "black",                # black = BLACK Ninja (aprovado) | roxo = clássico
+            "marca_dagua": True,            # ninja grande transparente no fundo
+            "marca_forca": 30,              # força da marca d'água (5 a 60)
         },
     }
 
@@ -81,6 +84,9 @@ def carregar_estado():
         base = estado_padrao()
         base.update(e)
         base["config"] = {**estado_padrao()["config"], **e.get("config", {})}
+        for w in base["wallpapers"]:
+            w.setdefault("favorito", False)
+            w.setdefault("etiquetas", [])
         return base
     except Exception:
         return estado_padrao()
@@ -200,7 +206,7 @@ def importar_arquivo(estado, caminho, copiar=True):
             thumb_ok = None
         estado["wallpapers"].append({
             "id": wid, "nome": nome, "caminho": destino,
-            "thumb": thumb_ok, "na_playlist": True,
+            "thumb": thumb_ok, "na_playlist": True, "favorito": False, "etiquetas": [],
             "adicionado_em": int(time.time()),
         })
         adicionados += 1
@@ -417,7 +423,33 @@ def aplicar_atualizacao(novo_arquivo):
     os._exit(0)
 
 # ---------------------------------------------------------------- interface (PySide6)
-ESTILO = """
+def gerar_estilo(tema):
+    if tema == "black":
+        # BLACK Ninja (design aprovado): preto absoluto, vermelho do capuz,
+        # marca d'água do ninja atrás da grade (fundos transparentes).
+        return """
+QWidget { background:#000000; color:#F0F0F2; font-family:'Segoe UI',sans-serif; font-size:13px; }
+QMainWindow { background:#000000; }
+QPushButton { background:#0E0E0E; border:1px solid #2A2A2A; border-radius:8px; padding:7px 14px; }
+QPushButton:hover { background:#1A1A1A; }
+QPushButton#primario { background:#E02323; border-color:#E02323; color:white; font-weight:600; }
+QPushButton#destaque { border-color:#C99A3C; color:#F2C14E; }
+QPushButton#menu { text-align:left; background:transparent; border:none; padding:10px 14px; border-radius:8px; }
+QPushButton#menu:hover { background:#141414; }
+QPushButton#menu[ativo="true"] { background:#330D0D; color:#FF5A5A; }
+QLineEdit, QComboBox { background:#0A0A0A; border:1px solid #262626; border-radius:8px; padding:8px 12px; }
+QScrollArea { border:none; background:transparent; }
+QLabel#titulo { font-size:20px; font-weight:700; }
+QLabel#suave { color:#8E8C98; }
+QFrame#cartao { background:rgba(10,10,10,235); border:1px solid #222222; border-radius:10px; }
+QFrame#cartao[selecionado="true"] { border:2px solid #E02323; }
+QSlider::groove:horizontal { height:5px; background:#26262E; border-radius:2px; }
+QSlider::sub-page:horizontal { background:#E02323; border-radius:2px; }
+QSlider::handle:horizontal { width:14px; margin:-5px 0; border-radius:7px; background:#FF5A5A; }
+QCheckBox { spacing:7px; }
+QWidget#fundoTransparente { background: transparent; }
+"""
+    return """
 QWidget { background:#17171C; color:#E8E6EC; font-family:'Segoe UI',sans-serif; font-size:13px; }
 QMainWindow { background:#17171C; }
 QPushButton { background:#26262E; border:1px solid #34343E; border-radius:8px; padding:7px 14px; }
@@ -447,7 +479,7 @@ def montar_interface():
         QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
         QPushButton, QLabel, QLineEdit, QComboBox, QScrollArea, QFrame, QFileDialog,
         QSlider, QCheckBox, QSpinBox, QMessageBox, QStackedWidget, QSizePolicy, QProgressDialog, QStackedLayout,
-        QSystemTrayIcon, QMenu)
+        QSystemTrayIcon, QMenu, QInputDialog, QGraphicsOpacityEffect)
 
     estado = carregar_estado()
 
@@ -576,9 +608,9 @@ def montar_interface():
             raiz = QWidget(); self.setCentralWidget(raiz)
             h = QHBoxLayout(raiz); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
             h.addWidget(self._montar_menu())
-            direita = QWidget(); v = QVBoxLayout(direita)
+            direita = QWidget(); self._direita = direita; v = QVBoxLayout(direita)
             v.setContentsMargins(0, 0, 0, 0); v.setSpacing(0)
-            self.stack = QStackedWidget()
+            self.stack = QStackedWidget(); self.stack.setObjectName("fundoTransparente")
             v.addWidget(self.stack, 1)
             v.addWidget(self._montar_barra_inferior())
             h.addWidget(direita, 1)
@@ -593,7 +625,19 @@ def montar_interface():
             }
             for nome, w in self.paginas.items():
                 self.stack.addWidget(w)
+            # marca d'água: o ninja GRANDE e transparente atrás da grade
+            self._marca_pix = None
+            self.marca = QLabel(direita)
+            self.marca.setScaledContents(True)
+            _ic2 = caminho_icone()
+            if _ic2:
+                self._marca_pix = QPixmap(_ic2)
+                self.marca.setPixmap(self._marca_pix)
+            self._efeito_marca = QGraphicsOpacityEffect(self.marca)
+            self.marca.setGraphicsEffect(self._efeito_marca)
+            self.marca.hide()
             self.ir_para("wallpapers")
+            self._aplicar_tema()
 
             # retoma o wallpaper que estava ativo
             atual = self._atual()
@@ -701,6 +745,51 @@ def montar_interface():
                         QSystemTrayIcon.MessageIcon.Information, 5000)
             else:
                 super().closeEvent(evento)
+
+        def resizeEvent(self, evento):
+            super().resizeEvent(evento)
+            self._posicionar_marca()
+
+        def _posicionar_marca(self):
+            if not hasattr(self, "marca") or not hasattr(self, "stack"):
+                return
+            g = self.stack.geometry()
+            lado = int(g.height() * 1.02)
+            if lado <= 0:
+                return
+            x = g.x() + g.width() - lado + int(lado * 0.08)
+            y = g.y() + int(g.height() * 0.02)
+            self.marca.setGeometry(x, y, lado, lado)
+
+        def _aplicar_tema(self):
+            tema = self.estado["config"].get("tema", "black")
+            app = QApplication.instance()
+            if app is not None:
+                app.setStyleSheet(gerar_estilo(tema))
+            black = tema == "black"
+            try:
+                self.scroll.viewport().setStyleSheet("background:transparent;" if black else "")
+            except Exception:
+                pass
+            visivel = bool(black and self.estado["config"].get("marca_dagua", True)
+                           and self._marca_pix is not None)
+            self._efeito_marca.setOpacity(self.estado["config"].get("marca_forca", 30) / 100.0)
+            self.marca.setVisible(visivel)
+            if visivel:
+                self.marca.lower()
+                QTimer.singleShot(0, self._posicionar_marca)
+
+        def _tema_mudou(self, idx):
+            self.estado["config"]["tema"] = "black" if idx == 0 else "roxo"
+            self._salvar(); self._aplicar_tema(); self._render_grade()
+
+        def _marca_mudou(self, ligado):
+            self.estado["config"]["marca_dagua"] = bool(ligado)
+            self._salvar(); self._aplicar_tema()
+
+        def _marca_forca_mudou(self, valor):
+            self.estado["config"]["marca_forca"] = int(valor)
+            self._salvar(); self._aplicar_tema()
 
         def changeEvent(self, evento):
             super().changeEvent(evento)
@@ -842,7 +931,8 @@ def montar_interface():
 
         # ---------- página: wallpapers ----------
         def _pagina_wallpapers(self):
-            w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
+            w = QWidget(); w.setObjectName("fundoTransparente")
+            v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
             topo = QHBoxLayout()
             t = QLabel("Live Wallpapers"); t.setObjectName("titulo"); topo.addWidget(t)
             topo.addStretch(1)
@@ -861,6 +951,9 @@ def montar_interface():
             self.cmb_ordem = QComboBox(); self.cmb_ordem.addItems(["Newest first", "Oldest first", "Name A–Z"])
             self.cmb_ordem.currentIndexChanged.connect(lambda _i: self._render_grade())
             busca.addWidget(self.txt_busca, 1); busca.addWidget(self.cmb_ordem)
+            self.cmb_filtro = QComboBox()
+            self.cmb_filtro.currentIndexChanged.connect(lambda _i: self._render_grade())
+            busca.addWidget(self.cmb_filtro)
             self.btn_grade = QPushButton("Grid"); self.btn_grade.setObjectName("primario")
             self.btn_lista = QPushButton("List")
             self.btn_grade.clicked.connect(lambda: self._set_modo(True))
@@ -872,13 +965,15 @@ def montar_interface():
             v.addWidget(self.lbl_mostrando)
 
             self.scroll = QScrollArea(); self.scroll.setWidgetResizable(True)
-            self.area_grade = QWidget()
+            self.scroll.setObjectName("fundoTransparente")
+            self.area_grade = QWidget(); self.area_grade.setObjectName("fundoTransparente")
             self.grid = QGridLayout(self.area_grade); self.grid.setSpacing(14)
             self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
             self.scroll.setWidget(self.area_grade)
             v.addWidget(self.scroll, 1)
             self.lbl_contagem = QLabel(""); self.lbl_contagem.setObjectName("suave")
             v.addWidget(self.lbl_contagem)
+            self._atualizar_filtro_etiquetas()
             return w
 
         def _set_modo(self, grade):
@@ -889,11 +984,38 @@ def montar_interface():
                 b.style().unpolish(b); b.style().polish(b)
             self._render_grade()
 
+        def _atualizar_filtro_etiquetas(self):
+            if not hasattr(self, "cmb_filtro"):
+                return
+            atual = self.cmb_filtro.currentData()
+            tags = sorted({t for w in self.estado["wallpapers"]
+                           for t in (w.get("etiquetas") or [])})
+            self.cmb_filtro.blockSignals(True)
+            self.cmb_filtro.clear()
+            self.cmb_filtro.addItem("Tudo", ("tudo", None))
+            self.cmb_filtro.addItem("⭐ Favoritos", ("fav", None))
+            for t in tags:
+                self.cmb_filtro.addItem("🏷 " + t, ("tag", t))
+            for i in range(self.cmb_filtro.count()):
+                if self.cmb_filtro.itemData(i) == atual:
+                    self.cmb_filtro.setCurrentIndex(i)
+                    break
+            self.cmb_filtro.blockSignals(False)
+
         def _filtrados(self):
             itens = list(self.estado["wallpapers"])
             termo = self.txt_busca.text().strip().lower()
             if termo:
-                itens = [w for w in itens if termo in w["nome"].lower()]
+                itens = [w for w in itens
+                         if termo in w["nome"].lower()
+                         or any(termo in t.lower() for t in (w.get("etiquetas") or []))]
+            filtro = self.cmb_filtro.currentData() if hasattr(self, "cmb_filtro") else None
+            if filtro:
+                tipo, valor = filtro
+                if tipo == "fav":
+                    itens = [w for w in itens if w.get("favorito")]
+                elif tipo == "tag":
+                    itens = [w for w in itens if valor in (w.get("etiquetas") or [])]
             ordem = self.cmb_ordem.currentIndex()
             if ordem == 0:
                 itens.sort(key=lambda w: -w["adicionado_em"])
@@ -904,6 +1026,7 @@ def montar_interface():
             return itens
 
         def _render_grade(self):
+            self._atualizar_filtro_etiquetas()
             for _p in self._previews:
                 try:
                     _p.stop()
@@ -990,15 +1113,32 @@ def montar_interface():
             caixa.setCursor(Qt.CursorShape.PointingHandCursor)
             caixa.mousePressEvent = lambda _e, item=w: self.aplicar_wallpaper(item)
             v.addWidget(caixa)
+            black = self.estado["config"].get("tema", "black") == "black"
             if selecionado:
-                sel = QLabel("On screen"); sel.setStyleSheet("color:#A49BE0;font-weight:700;")
+                sel = QLabel("On screen")
+                sel.setStyleSheet("color:#FF5A5A;font-weight:700;" if black
+                                  else "color:#A49BE0;font-weight:700;")
                 v.addWidget(sel)
             nome = QLabel(w["nome"]); nome.setWordWrap(True)
             v.addWidget(nome)
+            if w.get("etiquetas"):
+                lbl_tags = QLabel("🏷 " + " · ".join(w["etiquetas"]))
+                lbl_tags.setObjectName("suave"); lbl_tags.setWordWrap(True)
+                v.addWidget(lbl_tags)
             linha = QHBoxLayout()
             chk = QCheckBox("In playlist"); chk.setChecked(w["na_playlist"])
             chk.toggled.connect(lambda marcado, item=w: self._toggle_playlist(item, marcado))
             linha.addWidget(chk); linha.addStretch(1)
+            b_tag = QPushButton("🏷"); b_tag.setFixedWidth(36)
+            b_tag.setToolTip("Editar etiquetas deste vídeo")
+            b_tag.clicked.connect(lambda _=False, item=w: self._editar_etiquetas(item))
+            linha.addWidget(b_tag)
+            fav = bool(w.get("favorito"))
+            b_fav = QPushButton("★" if fav else "☆"); b_fav.setFixedWidth(36)
+            b_fav.setToolTip("Marcar como favorito")
+            b_fav.setStyleSheet("color:#F2C14E;font-size:17px;" if fav else "font-size:17px;")
+            b_fav.clicked.connect(lambda _=False, item=w: self._alternar_favorito(item))
+            linha.addWidget(b_fav)
             b_rem = QPushButton("Remove"); b_rem.setFixedWidth(74)
             b_rem.clicked.connect(lambda _=False, item=w: self._remover(item))
             linha.addWidget(b_rem)
@@ -1007,6 +1147,25 @@ def montar_interface():
 
         def _toggle_playlist(self, w, marcado):
             w["na_playlist"] = marcado; self._salvar()
+
+        def _alternar_favorito(self, w):
+            w["favorito"] = not w.get("favorito")
+            self._salvar(); self._render_grade()
+
+        def _editar_etiquetas(self, w):
+            texto, ok = QInputDialog.getText(
+                self, "Etiquetas — " + w["nome"],
+                "Escreva as etiquetas separadas por vírgula\n(ex.: anime, carros, natureza):",
+                text=", ".join(w.get("etiquetas") or []))
+            if not ok:
+                return
+            tags = []
+            for parte in texto.replace(";", ",").split(","):
+                t = parte.strip().lower()
+                if t and t not in tags:
+                    tags.append(t)
+            w["etiquetas"] = tags
+            self._salvar(); self._render_grade()
 
         def _remover(self, w):
             self.estado["wallpapers"] = [x for x in self.estado["wallpapers"] if x["id"] != w["id"]]
@@ -1182,6 +1341,24 @@ def montar_interface():
             self.spin_giro.setValue(cfg["girar_playlist_min"])
             linha.addWidget(self.spin_giro); linha.addStretch(1)
             v.addLayout(linha)
+            v.addWidget(QLabel("Tema do programa:"))
+            self.cmb_tema = QComboBox()
+            self.cmb_tema.addItems(["BLACK Ninja (preto e vermelho)", "Roxo clássico"])
+            self.cmb_tema.setCurrentIndex(0 if cfg.get("tema", "black") == "black" else 1)
+            self.cmb_tema.currentIndexChanged.connect(self._tema_mudou)
+            v.addWidget(self.cmb_tema)
+            self.chk_marca = QCheckBox("Mostrar o ninja grande no fundo (marca d'água)")
+            self.chk_marca.setChecked(cfg.get("marca_dagua", True))
+            self.chk_marca.toggled.connect(self._marca_mudou)
+            v.addWidget(self.chk_marca)
+            linha_m = QHBoxLayout()
+            linha_m.addWidget(QLabel("Força da marca d'água:"))
+            self.slider_marca = QSlider(Qt.Orientation.Horizontal)
+            self.slider_marca.setRange(5, 60); self.slider_marca.setFixedWidth(160)
+            self.slider_marca.setValue(int(cfg.get("marca_forca", 30)))
+            self.slider_marca.valueChanged.connect(self._marca_forca_mudou)
+            linha_m.addWidget(self.slider_marca); linha_m.addStretch(1)
+            v.addLayout(linha_m)
             pastas = QLabel("Pastas de origem: " + (", ".join(self.estado["pastas_fonte"]) or "nenhuma"))
             pastas.setObjectName("suave"); pastas.setWordWrap(True); v.addWidget(pastas)
             b = QPushButton("Salvar configurações"); b.setObjectName("primario")
@@ -1270,7 +1447,7 @@ def montar_interface():
             self._salvar()
 
     app = QApplication(sys.argv)
-    app.setStyleSheet(ESTILO)
+    app.setStyleSheet(gerar_estilo(estado["config"].get("tema", "black")))
     app.setApplicationName(APP_NOME)
     janela = Janela()
     if "--minimizado" not in sys.argv:
