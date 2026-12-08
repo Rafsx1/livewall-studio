@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.8.2"
+VERSAO = "0.8.3"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -361,22 +361,44 @@ def baixar_arquivo(url, destino, progresso=None):
                     progresso(int(lido * 100 / total))
     return destino
 
+def arquivo_exe_valido(caminho):
+    """Confere se o download é um .exe de verdade (tamanho + assinatura MZ).
+    Sem isso, um download cortado 'atualizava' para o nada, em silêncio."""
+    try:
+        if os.path.getsize(caminho) < 10_000_000:
+            return False
+        with open(caminho, "rb") as f:
+            return f.read(2) == b"MZ"
+    except Exception:
+        return False
+
 def aplicar_atualizacao(novo_arquivo):
     # Se o download for o INSTALADOR (Setup), ele instala por cima da versao
     # atual (mesmo AppId) e o programa reabre atualizado — biblioteca e
     # configuracoes ficam em %APPDATA% e nao sao tocadas.
     # Senao, troca o executavel atual pelo novo (modo antigo, .exe solto).
+    # TUDO fica registrado em update-log.txt (+ inno-log.txt do instalador):
+    # se a atualizacao falhar, o log diz exatamente em qual passo parou.
     atual = sys.executable
     script = os.path.join(DADOS, "atualizar.bat")
+    log = os.path.join(DADOS, "update-log.txt")
+    inno_log = os.path.join(DADOS, "inno-log.txt")
     eh_setup = "setup" in os.path.basename(novo_arquivo).lower()
+    registrar_erro("update", f"aplicando {novo_arquivo} (setup={eh_setup}); exe atual: {atual}")
     with open(script, "w", encoding="utf-8") as f:
         f.write("@echo off\r\n")
-        f.write("timeout /t 2 /nobreak >nul\r\n")
+        f.write('echo [%date% %time%] inicio da atualizacao >> "' + log + '"\r\n')
+        f.write("timeout /t 3 /nobreak >nul 2>&1\r\n")
+        f.write('taskkill /F /IM LiveWallStudio.exe >> "' + log + '" 2>&1\r\n')
+        f.write("timeout /t 1 /nobreak >nul 2>&1\r\n")
         if eh_setup:
-            f.write('"' + novo_arquivo + '" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART\r\n')
+            f.write('"' + novo_arquivo + '" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="' + inno_log + '"\r\n')
+            f.write('echo codigo de saida do instalador: %ERRORLEVEL% >> "' + log + '"\r\n')
         else:
             f.write('copy /y "' + novo_arquivo + '" "' + atual + '" >nul\r\n')
+            f.write('echo copia feita, codigo: %ERRORLEVEL% >> "' + log + '"\r\n')
         f.write('start "" "' + atual + '"\r\n')
+        f.write('echo [%date% %time%] fim (programa reaberto) >> "' + log + '"\r\n')
         f.write('del "%~f0"\r\n')
     subprocess.Popen(["cmd", "/c", script], creationflags=0x08000000)
     os._exit(0)
@@ -773,6 +795,16 @@ def montar_interface():
 
         def _update_baixado(self, caminho):
             if getattr(sys, "frozen", False):
+                try:
+                    _tam = os.path.getsize(caminho)
+                except Exception:
+                    _tam = -1
+                registrar_erro("update", f"download concluido: {caminho} ({_tam} bytes)")
+                if not arquivo_exe_valido(caminho):
+                    QMessageBox.warning(self, APP_NOME,
+                        "O download da atualizacao veio incompleto ou invalido (" + str(_tam) + " bytes).\n"
+                        "Nada foi instalado. Tente de novo pelo botao de verificar atualizacoes.")
+                    return
                 QMessageBox.information(self, APP_NOME, "Download concluido. O programa vai fechar, atualizar e abrir de novo.")
                 aplicar_atualizacao(caminho)
             else:
