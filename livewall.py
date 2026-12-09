@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.9.0"
+VERSAO = "0.10.0"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -72,6 +72,7 @@ def estado_padrao():
             "girar_playlist_min": 0,        # 0 = não girar sozinho
             "modo_telas": "same",           # mesmo wallpaper em todas as telas
             "tema": "black",                # black = BLACK Ninja (aprovado) | roxo = clássico
+            "idioma": "pt",                 # pt = Português (padrão) | en = English
             "marca_dagua": True,            # ninja grande transparente no fundo
             "marca_forca": 30,              # força da marca d'água (5 a 60)
         },
@@ -448,6 +449,14 @@ QSlider::sub-page:horizontal { background:#E02323; border-radius:2px; }
 QSlider::handle:horizontal { width:14px; margin:-5px 0; border-radius:7px; background:#FF5A5A; }
 QCheckBox { spacing:7px; }
 QWidget#fundoTransparente { background: transparent; }
+QFrame#barra { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #141416, stop:1 #0A0A0C); border:1px solid #2A2A2E; border-radius:18px; }
+QPushButton#pilula { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #F03030, stop:1 #C01414); border:none; border-radius:16px; padding:8px 18px; color:white; font-weight:700; }
+QPushButton#pilula:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #FF4545, stop:1 #D81A1A); }
+QPushButton#redondo { background:#17171A; border:1px solid #2E2E33; border-radius:17px; padding:0; }
+QPushButton#redondo:hover { background:#232329; }
+QPushButton#redondoG { background:#1D1D21; border:1px solid #34343A; border-radius:19px; padding:0; }
+QPushButton#redondoG:hover { background:#28282F; }
+QFrame#divisor { background:#26262B; border:none; }
 """
     return """
 QWidget { background:#17171C; color:#E8E6EC; font-family:'Segoe UI',sans-serif; font-size:13px; }
@@ -468,7 +477,66 @@ QFrame#cartao[selecionado="true"] { border:2px solid #7A72D6; }
 QSlider::groove:horizontal { height:5px; background:#34343E; border-radius:2px; }
 QSlider::handle:horizontal { width:14px; margin:-5px 0; border-radius:7px; background:#B9B4D6; }
 QCheckBox { spacing:7px; }
+QFrame#barra { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #23232B, stop:1 #1B1B21); border:1px solid #34343E; border-radius:18px; }
+QPushButton#pilula { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #6C64C0, stop:1 #4E48A0); border:none; border-radius:16px; padding:8px 18px; color:white; font-weight:700; }
+QPushButton#pilula:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #7A72D6, stop:1 #5B54A6); }
+QPushButton#redondo { background:#26262E; border:1px solid #3A3A46; border-radius:17px; padding:0; }
+QPushButton#redondo:hover { background:#30303B; }
+QPushButton#redondoG { background:#2C2C36; border:1px solid #3A3A46; border-radius:19px; padding:0; }
+QPushButton#redondoG:hover { background:#34343F; }
+QFrame#divisor { background:#34343E; border:none; }
 """
+
+# Traduções da interface. A fonte é o inglês (chave) -> português.
+# No modo "en", usa-se a própria chave; alguns textos-fonte em PT têm
+# tradução reversa em _EN. Padrão do programa: Português.
+_PT = {
+    "▦  Live Wallpapers": "▦  Papéis de parede",
+    "♪  Music": "♪  Músicas",
+    "☰  Wallpaper Playlist": "☰  Playlist de papéis de parede",
+    "◐  Screensaver": "◐  Protetor de tela",
+    "▶  Mini MP3 Player": "▶  Mini Player MP3",
+    "⚙  Settings": "⚙  Configurações",
+    "Live Wallpapers": "Papéis de parede animados",
+    "Music": "Músicas",
+    "Wallpaper Playlist": "Playlist de papéis de parede",
+    "Screensaver": "Protetor de tela",
+    "Mini MP3 Player": "Mini Player MP3",
+    "Settings": "Configurações",
+    "⇩ Add zip files": "⇩ Adicionar arquivos zip",
+    "⇩ Source Folders": "⇩ Pastas de origem",
+    "⇩ Screens": "⇩ Telas",
+    "Screens": "Telas",
+    "Search wallpapers": "Buscar papéis de parede",
+    "Newest first": "Mais recentes primeiro",
+    "Oldest first": "Mais antigos primeiro",
+    "Name A–Z": "Nome A–Z",
+    "Grid": "Grade",
+    "List": "Lista",
+    "Now showing:": "Mostrando agora:",
+    "On screen": "Na tela",
+    "In playlist": "Na playlist",
+    "Remove": "Remover",
+    "No wallpaper applied yet — click a video below.": "Nenhum papel de parede aplicado ainda — clique em um vídeo abaixo.",
+    "Open the Music tab": "Abrir a aba Músicas",
+    "Use the bottom bar: ▶ Play music, ⏮ ⏭ to change tracks and the volume control.": "Use a barra inferior da janela: ▶ Tocar música, ⏮ ⏭ para trocar de faixa e o controle de volume.",
+}
+_EN = {
+    "⏸ Pausar papel de parede": "⏸ Pause wallpaper",
+    "Pausar papel de parede": "Pause wallpaper",
+    "Continuar papel de parede": "Resume wallpaper",
+    "▶ Continuar papel de parede": "▶ Resume wallpaper",
+    "Nenhum papel de parede aplicado": "No wallpaper applied",
+    "Energy Saver — pausar o wallpaper quando um jogo/app estiver em tela cheia": "Energy Saver — pause the wallpaper when a game/app is fullscreen",
+    "Iniciar com o Windows": "Start with Windows",
+    "Trocar o wallpaper da playlist a cada (min, 0 = desligado):": "Rotate the playlist wallpaper every (min, 0 = off):",
+    "Pastas de origem: ": "Source folders: ",
+    "nenhuma": "none",
+    "Salvar configurações": "Save settings",
+    "Versão instalada: ": "Installed version: ",
+    "🔄 Verificar atualizações agora": "🔄 Check for updates now",
+    "Configurações salvas.": "Settings saved.",
+}
 
 def montar_interface():
     from PySide6.QtCore import Qt, QTimer, QUrl, QSize, QObject, Signal, QEvent
@@ -482,6 +550,44 @@ def montar_interface():
         QSystemTrayIcon, QMenu, QInputDialog, QGraphicsOpacityEffect)
 
     estado = carregar_estado()
+
+    def T(s):
+        # Traduz um texto da interface conforme o idioma salvo.
+        if estado["config"].get("idioma", "pt") == "pt":
+            return _PT.get(s, s)
+        return _EN.get(s, s)
+
+    def _icone_desenhado(tipo, cor="#FFFFFF", tam=36):
+        # Ícones LIMPOS desenhados à mão (play, pausa, anterior, próximo, som):
+        # nada de emoji colorido do Windows — visual profissional e igual
+        # em qualquer PC.
+        from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QPolygonF
+        from PySide6.QtCore import QPointF
+        px = QPixmap(tam, tam); px.fill(Qt.GlobalColor.transparent)
+        p = QPainter(px); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setBrush(QBrush(QColor(cor))); p.setPen(Qt.PenStyle.NoPen)
+        c = tam / 2.0
+        if tipo == "pausa":
+            p.drawRoundedRect(int(c - 8), int(c - 8), 6, 16, 2, 2)
+            p.drawRoundedRect(int(c + 2), int(c - 8), 6, 16, 2, 2)
+        elif tipo == "play":
+            p.drawPolygon(QPolygonF([QPointF(c - 6, c - 8), QPointF(c - 6, c + 8), QPointF(c + 8, c)]))
+        elif tipo == "anterior":
+            p.drawRoundedRect(int(c - 10), int(c - 8), 3, 16, 1, 1)
+            p.drawPolygon(QPolygonF([QPointF(c + 9, c - 8), QPointF(c + 9, c + 8), QPointF(c - 4, c)]))
+        elif tipo == "proximo":
+            p.drawPolygon(QPolygonF([QPointF(c - 9, c - 8), QPointF(c - 9, c + 8), QPointF(c + 4, c)]))
+            p.drawRoundedRect(int(c + 7), int(c - 8), 3, 16, 1, 1)
+        elif tipo == "som":
+            p.drawPolygon(QPolygonF([QPointF(c - 10, c - 3), QPointF(c - 5, c - 3), QPointF(c + 1, c - 8),
+                                     QPointF(c + 1, c + 8), QPointF(c - 5, c + 3), QPointF(c - 10, c + 3)]))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            caneta = QPen(QColor(cor)); caneta.setWidth(2); caneta.setCapStyle(Qt.PenCapStyle.RoundCap)
+            p.setPen(caneta)
+            p.drawArc(int(c + 1), int(c - 6), 9, 12, -55 * 16, 110 * 16)
+            p.drawArc(int(c + 3), int(c - 10), 14, 20, -55 * 16, 110 * 16)
+        p.end()
+        return QIcon(px)
 
     # ---------------- player da área de trabalho ----------------
     class PlayerDesktop(QWidget):
@@ -677,7 +783,7 @@ def montar_interface():
                 _menu = QMenu()
                 _abrir = _menu.addAction("Abrir " + APP_NOME)
                 _abrir.triggered.connect(self._mostrar_da_bandeja)
-                self._acao_pausar_tray = _menu.addAction("⏸ Pausar wallpaper")
+                self._acao_pausar_tray = _menu.addAction(T("⏸ Pausar papel de parede"))
                 self._acao_pausar_tray.triggered.connect(self._alternar_pausa)
                 _menu.aboutToShow.connect(self._atualizar_menu_tray)
                 _menu.addSeparator()
@@ -705,7 +811,7 @@ def montar_interface():
             for nome, rotulo in [("wallpapers", "▦  Live Wallpapers"), ("musica", "♪  Music"),
                                  ("playlist", "☰  Wallpaper Playlist"), ("screensaver", "◐  Screensaver"),
                                  ("player", "▶  Mini MP3 Player"), ("config", "⚙  Settings")]:
-                b = QPushButton(rotulo); b.setObjectName("menu")
+                b = QPushButton(T(rotulo)); b.setObjectName("menu")
                 b.clicked.connect(lambda _=False, n=nome: self.ir_para(n))
                 v.addWidget(b); self.botoes_menu[nome] = b
             v.addStretch(1)
@@ -717,7 +823,7 @@ def montar_interface():
         def _atualizar_menu_tray(self):
             if getattr(self, "_acao_pausar_tray", None) is not None:
                 self._acao_pausar_tray.setText(
-                    "▶ Continuar wallpaper" if self.estado["pausado"] else "⏸ Pausar wallpaper")
+                    T("▶ Continuar papel de parede") if self.estado["pausado"] else T("⏸ Pausar papel de parede"))
 
         def _tray_clicado(self, motivo):
             if motivo == QSystemTrayIcon.ActivationReason.DoubleClick:
@@ -786,6 +892,13 @@ def montar_interface():
         def _marca_mudou(self, ligado):
             self.estado["config"]["marca_dagua"] = bool(ligado)
             self._salvar(); self._aplicar_tema()
+
+        def _idioma_mudou(self, idx):
+            self.estado["config"]["idioma"] = "pt" if idx == 0 else "en"
+            self._salvar()
+            QMessageBox.information(self, APP_NOME,
+                "Idioma salvo! Feche e abra o programa para ver a mudança.\n"
+                "Language saved! Close and reopen the app to see the change.")
 
         def _marca_forca_mudou(self, valor):
             self.estado["config"]["marca_forca"] = int(valor)
@@ -859,7 +972,8 @@ def montar_interface():
             QTimer.singleShot(1800, _conferir)
             self._salvar()
             self.lbl_atual.setText(f"🎬 {w['nome']}  ·  Mesmo em todas as telas")
-            self.btn_pausar.setText("⏸ Pause wallpaper")
+            self.btn_pausar.setText(T("Pausar papel de parede"))
+            self.btn_pausar.setIcon(self._ico_pausa)
             if self.pagina == "wallpapers":
                 self._render_grade()
 
@@ -934,28 +1048,28 @@ def montar_interface():
             w = QWidget(); w.setObjectName("fundoTransparente")
             v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
             topo = QHBoxLayout()
-            t = QLabel("Live Wallpapers"); t.setObjectName("titulo"); topo.addWidget(t)
+            t = QLabel(T("Live Wallpapers")); t.setObjectName("titulo"); topo.addWidget(t)
             topo.addStretch(1)
-            b_zip = QPushButton("⇩ Add zip files"); b_zip.clicked.connect(self._adicionar_zip)
-            b_pasta = QPushButton("⇩ Source Folders"); b_pasta.clicked.connect(self._adicionar_pasta)
-            b_telas = QPushButton("⇩ Screens"); b_telas.setObjectName("destaque")
-            b_telas.clicked.connect(lambda: QMessageBox.information(self, "Screens",
+            b_zip = QPushButton(T("⇩ Add zip files")); b_zip.clicked.connect(self._adicionar_zip)
+            b_pasta = QPushButton(T("⇩ Source Folders")); b_pasta.clicked.connect(self._adicionar_pasta)
+            b_telas = QPushButton(T("⇩ Screens")); b_telas.setObjectName("destaque")
+            b_telas.clicked.connect(lambda: QMessageBox.information(self, T("Screens"),
                 "Modo atual: o mesmo wallpaper em todas as telas.\n"
                 "Wallpaper diferente por monitor entra na próxima versão."))
             topo.addWidget(b_zip); topo.addWidget(b_pasta); topo.addWidget(b_telas)
             v.addLayout(topo)
 
             busca = QHBoxLayout()
-            self.txt_busca = QLineEdit(); self.txt_busca.setPlaceholderText("Search wallpapers")
+            self.txt_busca = QLineEdit(); self.txt_busca.setPlaceholderText(T("Search wallpapers"))
             self.txt_busca.textChanged.connect(lambda _t: self._render_grade())
-            self.cmb_ordem = QComboBox(); self.cmb_ordem.addItems(["Newest first", "Oldest first", "Name A–Z"])
+            self.cmb_ordem = QComboBox(); self.cmb_ordem.addItems([T("Newest first"), T("Oldest first"), T("Name A–Z")])
             self.cmb_ordem.currentIndexChanged.connect(lambda _i: self._render_grade())
             busca.addWidget(self.txt_busca, 1); busca.addWidget(self.cmb_ordem)
             self.cmb_filtro = QComboBox()
             self.cmb_filtro.currentIndexChanged.connect(lambda _i: self._render_grade())
             busca.addWidget(self.cmb_filtro)
-            self.btn_grade = QPushButton("Grid"); self.btn_grade.setObjectName("primario")
-            self.btn_lista = QPushButton("List")
+            self.btn_grade = QPushButton(T("Grid")); self.btn_grade.setObjectName("primario")
+            self.btn_lista = QPushButton(T("List"))
             self.btn_grade.clicked.connect(lambda: self._set_modo(True))
             self.btn_lista.clicked.connect(lambda: self._set_modo(False))
             busca.addWidget(self.btn_grade); busca.addWidget(self.btn_lista)
@@ -1040,14 +1154,17 @@ def montar_interface():
             itens = self._filtrados()
             atual = self._atual()
             self.lbl_mostrando.setText(
-                f"Now showing: {atual['nome']}" if atual else "Nenhum wallpaper aplicado ainda — clique em um vídeo abaixo.")
+                f"{T('Now showing:')} {atual['nome']}" if atual else T("No wallpaper applied yet — click a video below."))
             colunas = 4 if self.modo_grade else 1
             for i, w in enumerate(itens):
                 self.grid.addWidget(self._cartao(w, atual and w["id"] == atual["id"]), i // colunas, i % colunas)
-            self.lbl_contagem.setText(f"1–{len(itens)} of {len(itens)} videos")
+            if self.estado["config"].get("idioma", "pt") == "pt":
+                self.lbl_contagem.setText(f"1–{len(itens)} de {len(itens)} vídeos")
+            else:
+                self.lbl_contagem.setText(f"1–{len(itens)} of {len(itens)} videos")
             if not itens:
-                vazio = QLabel("Nenhum vídeo ainda.\nUse “Add zip files” para importar um pacote (.zip/.mlw) "
-                               "ou “Source Folders” para apontar uma pasta com vídeos (.mp4, .webm…).")
+                vazio = QLabel("Nenhum vídeo ainda.\nUse “" + T("⇩ Add zip files") + "” para importar um pacote (.zip/.mlw) "
+                               "ou “" + T("⇩ Source Folders") + "” para apontar uma pasta com vídeos (.mp4, .webm…).")
                 vazio.setObjectName("suave"); vazio.setWordWrap(True)
                 self.grid.addWidget(vazio, 0, 0)
             # fotos dos vídeos que ainda não têm: gera uma por vez, sem travar a tela
@@ -1115,7 +1232,7 @@ def montar_interface():
             v.addWidget(caixa)
             black = self.estado["config"].get("tema", "black") == "black"
             if selecionado:
-                sel = QLabel("On screen")
+                sel = QLabel(T("On screen"))
                 sel.setStyleSheet("color:#FF5A5A;font-weight:700;" if black
                                   else "color:#A49BE0;font-weight:700;")
                 v.addWidget(sel)
@@ -1126,7 +1243,7 @@ def montar_interface():
                 lbl_tags.setObjectName("suave"); lbl_tags.setWordWrap(True)
                 v.addWidget(lbl_tags)
             linha = QHBoxLayout()
-            chk = QCheckBox("In playlist"); chk.setChecked(w["na_playlist"])
+            chk = QCheckBox(T("In playlist")); chk.setChecked(w["na_playlist"])
             chk.toggled.connect(lambda marcado, item=w: self._toggle_playlist(item, marcado))
             linha.addWidget(chk); linha.addStretch(1)
             b_tag = QPushButton("🏷"); b_tag.setFixedWidth(36)
@@ -1139,7 +1256,7 @@ def montar_interface():
             b_fav.setStyleSheet("color:#F2C14E;font-size:17px;" if fav else "font-size:17px;")
             b_fav.clicked.connect(lambda _=False, item=w: self._alternar_favorito(item))
             linha.addWidget(b_fav)
-            b_rem = QPushButton("Remove"); b_rem.setFixedWidth(74)
+            b_rem = QPushButton(T("Remove")); b_rem.setFixedWidth(74)
             b_rem.clicked.connect(lambda _=False, item=w: self._remover(item))
             linha.addWidget(b_rem)
             v.addLayout(linha)
@@ -1211,7 +1328,7 @@ def montar_interface():
         # ---------- página: música ----------
         def _pagina_musica(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
-            t = QLabel("Music"); t.setObjectName("titulo"); v.addWidget(t)
+            t = QLabel(T("Music")); t.setObjectName("titulo"); v.addWidget(t)
             sub = QLabel("Suas músicas para tocar junto com o wallpaper (pasta de músicas do programa).")
             sub.setObjectName("suave"); v.addWidget(sub)
             b = QPushButton("⇩ Adicionar músicas (mp3)"); b.clicked.connect(self._adicionar_musicas)
@@ -1248,7 +1365,7 @@ def montar_interface():
             self.audio_musica.setVolume(self.estado["volume"] / 100.0)
             self.player_musica.play()
             self.lbl_musica.setText(f"♪ {nome}")
-            self.btn_musica.setText("⏸ Pause music")
+            self.btn_musica.setIcon(self._ico_pausa)
 
         def _musica_fim(self, status):
             from PySide6.QtMultimedia import QMediaPlayer as _MP
@@ -1266,7 +1383,7 @@ def montar_interface():
         # ---------- página: playlist ----------
         def _pagina_playlist(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
-            t = QLabel("Wallpaper Playlist"); t.setObjectName("titulo"); v.addWidget(t)
+            t = QLabel(T("Wallpaper Playlist")); t.setObjectName("titulo"); v.addWidget(t)
             sub = QLabel("Os vídeos marcados entram na rotação (botões ⏮ ⏭ da barra inferior).")
             sub.setObjectName("suave"); v.addWidget(sub)
             self.lista_playlist = QVBoxLayout(); v.addLayout(self.lista_playlist); v.addStretch(1)
@@ -1289,7 +1406,7 @@ def montar_interface():
         # ---------- página: screensaver ----------
         def _pagina_screensaver(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
-            t = QLabel("Screensaver"); t.setObjectName("titulo"); v.addWidget(t)
+            t = QLabel(T("Screensaver")); t.setObjectName("titulo"); v.addWidget(t)
             texto = QLabel("Prévia do protetor de tela: mostra o wallpaper atual em tela cheia.\n"
                            "(Transformar em .scr oficial do Windows entra numa próxima versão.)")
             texto.setObjectName("suave"); texto.setWordWrap(True); v.addWidget(texto)
@@ -1301,7 +1418,7 @@ def montar_interface():
         def _previa_screensaver(self):
             atual = self._atual()
             if not atual:
-                QMessageBox.information(self, "Screensaver", "Aplique um wallpaper primeiro.")
+                QMessageBox.information(self, T("Screensaver"), "Aplique um wallpaper primeiro.")
                 return
             from PySide6.QtWidgets import QWidget as _W
             if not hasattr(self, "_previa"):
@@ -1317,26 +1434,26 @@ def montar_interface():
         # ---------- página: mini player ----------
         def _pagina_miniplayer(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
-            t = QLabel("Mini MP3 Player"); t.setObjectName("titulo"); v.addWidget(t)
-            sub = QLabel("Use a barra inferior da janela: ▶ Play music, ⏮ ⏭ para trocar de faixa e o controle de volume.")
+            t = QLabel(T("Mini MP3 Player")); t.setObjectName("titulo"); v.addWidget(t)
+            sub = QLabel(T("Use the bottom bar: ▶ Play music, ⏮ ⏭ to change tracks and the volume control."))
             sub.setObjectName("suave"); sub.setWordWrap(True); v.addWidget(sub)
-            b = QPushButton("Abrir a aba Music"); b.clicked.connect(lambda: self.ir_para("musica"))
+            b = QPushButton(T("Open the Music tab")); b.clicked.connect(lambda: self.ir_para("musica"))
             v.addWidget(b); v.addStretch(1)
             return w
 
         # ---------- página: configurações ----------
         def _pagina_config(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
-            t = QLabel("Settings"); t.setObjectName("titulo"); v.addWidget(t)
+            t = QLabel(T("Settings")); t.setObjectName("titulo"); v.addWidget(t)
             cfg = self.estado["config"]
-            self.chk_energia = QCheckBox("Energy Saver — pausar o wallpaper quando um jogo/app estiver em tela cheia")
+            self.chk_energia = QCheckBox(T("Energy Saver — pausar o wallpaper quando um jogo/app estiver em tela cheia"))
             self.chk_energia.setChecked(cfg["economia_energia"])
             v.addWidget(self.chk_energia)
-            self.chk_iniciar = QCheckBox("Iniciar com o Windows")
+            self.chk_iniciar = QCheckBox(T("Iniciar com o Windows"))
             self.chk_iniciar.setChecked(cfg["iniciar_com_windows"])
             v.addWidget(self.chk_iniciar)
             linha = QHBoxLayout()
-            linha.addWidget(QLabel("Trocar o wallpaper da playlist a cada (min, 0 = desligado):"))
+            linha.addWidget(QLabel(T("Trocar o wallpaper da playlist a cada (min, 0 = desligado):")))
             self.spin_giro = QSpinBox(); self.spin_giro.setRange(0, 600)
             self.spin_giro.setValue(cfg["girar_playlist_min"])
             linha.addWidget(self.spin_giro); linha.addStretch(1)
@@ -1359,14 +1476,20 @@ def montar_interface():
             self.slider_marca.valueChanged.connect(self._marca_forca_mudou)
             linha_m.addWidget(self.slider_marca); linha_m.addStretch(1)
             v.addLayout(linha_m)
-            pastas = QLabel("Pastas de origem: " + (", ".join(self.estado["pastas_fonte"]) or "nenhuma"))
+            v.addWidget(QLabel("Idioma / Language:"))
+            self.cmb_idioma = QComboBox()
+            self.cmb_idioma.addItems(["Português", "English"])
+            self.cmb_idioma.setCurrentIndex(0 if cfg.get("idioma", "pt") == "pt" else 1)
+            self.cmb_idioma.currentIndexChanged.connect(self._idioma_mudou)
+            v.addWidget(self.cmb_idioma)
+            pastas = QLabel(T("Pastas de origem: ") + (", ".join(self.estado["pastas_fonte"]) or T("nenhuma")))
             pastas.setObjectName("suave"); pastas.setWordWrap(True); v.addWidget(pastas)
-            b = QPushButton("Salvar configurações"); b.setObjectName("primario")
+            b = QPushButton(T("Salvar configurações")); b.setObjectName("primario")
             b.clicked.connect(self._salvar_config)
             v.addWidget(b)
-            lbl_v = QLabel("Versão instalada: " + VERSAO); lbl_v.setObjectName("suave")
+            lbl_v = QLabel(T("Versão instalada: ") + VERSAO); lbl_v.setObjectName("suave")
             v.addWidget(lbl_v)
-            b_up = QPushButton("🔄 Verificar atualizações agora")
+            b_up = QPushButton(T("🔄 Verificar atualizações agora"))
             b_up.clicked.connect(self._verificar_manual)
             v.addWidget(b_up)
             v.addStretch(1)
@@ -1378,50 +1501,87 @@ def montar_interface():
             self.estado["config"]["girar_playlist_min"] = self.spin_giro.value()
             definir_iniciar_com_windows(self.chk_iniciar.isChecked())
             self._reconfig_timer(); self._salvar()
-            QMessageBox.information(self, APP_NOME, "Configurações salvas.")
+            QMessageBox.information(self, APP_NOME, T("Configurações salvas."))
 
         # ---------- barra inferior ----------
         def _montar_barra_inferior(self):
-            barra = QFrame(); barra.setObjectName("cartao")
-            h = QHBoxLayout(barra); h.setContentsMargins(12, 8, 12, 8)
-            self.btn_pausar = QPushButton("⏸ Pause wallpaper" if not self.estado["pausado"] else "▶ Resume wallpaper")
+            # Barra NOVA (design aprovado pelo Killua): flutuante, cantos
+            # arredondados, botoes redondos com icones DESENHADOS (sem os
+            # emojis coloridos do Windows), pilula principal e volume em %.
+            embrulho = QWidget(); embrulho.setObjectName("fundoTransparente")
+            ev = QVBoxLayout(embrulho); ev.setContentsMargins(10, 6, 10, 10)
+            barra = QFrame(); barra.setObjectName("barra")
+            h = QHBoxLayout(barra); h.setContentsMargins(14, 10, 14, 10); h.setSpacing(10)
+            ev.addWidget(barra)
+
+            self._ico_play = _icone_desenhado("play")
+            self._ico_pausa = _icone_desenhado("pausa")
+            self._ico_ant = _icone_desenhado("anterior", cor="#E8E6EC")
+            self._ico_prox = _icone_desenhado("proximo", cor="#E8E6EC")
+            self._ico_ant_c = _icone_desenhado("anterior", cor="#9A97A5")
+            self._ico_prox_c = _icone_desenhado("proximo", cor="#9A97A5")
+
+            pausado = self.estado["pausado"]
+            self.btn_pausar = QPushButton(
+                T("Continuar papel de parede") if pausado else T("Pausar papel de parede"))
+            self.btn_pausar.setObjectName("pilula")
+            self.btn_pausar.setIcon(self._ico_play if pausado else self._ico_pausa)
             self.btn_pausar.clicked.connect(self._alternar_pausa)
             h.addWidget(self.btn_pausar)
-            b_ant = QPushButton("⏮"); b_ant.setFixedWidth(40)
-            b_ant.clicked.connect(lambda: self._passo_wallpaper(-1))
-            b_prox = QPushButton("⏭"); b_prox.setFixedWidth(40)
-            b_prox.clicked.connect(lambda: self._passo_wallpaper(1))
+            b_ant = QPushButton(); b_ant.setObjectName("redondo"); b_ant.setFixedSize(34, 34)
+            b_ant.setIcon(self._ico_ant); b_ant.clicked.connect(lambda: self._passo_wallpaper(-1))
+            b_prox = QPushButton(); b_prox.setObjectName("redondo"); b_prox.setFixedSize(34, 34)
+            b_prox.setIcon(self._ico_prox); b_prox.clicked.connect(lambda: self._passo_wallpaper(1))
             h.addWidget(b_ant); h.addWidget(b_prox)
-            self.btn_musica = QPushButton("▶ Play music")
+
+            div1 = QFrame(); div1.setObjectName("divisor"); div1.setFixedWidth(1)
+            h.addWidget(div1)
+
+            self.btn_musica = QPushButton(); self.btn_musica.setObjectName("redondoG")
+            self.btn_musica.setFixedSize(38, 38); self.btn_musica.setIcon(self._ico_play)
             self.btn_musica.clicked.connect(self._alternar_musica)
             h.addWidget(self.btn_musica)
-            b_ma = QPushButton("⏮"); b_ma.setFixedWidth(40); b_ma.clicked.connect(lambda: self.proxima_musica(-1))
-            b_mp = QPushButton("⏭"); b_mp.setFixedWidth(40); b_mp.clicked.connect(lambda: self.proxima_musica(1))
+            b_ma = QPushButton(); b_ma.setObjectName("redondo"); b_ma.setFixedSize(30, 30)
+            b_ma.setIcon(self._ico_ant_c); b_ma.clicked.connect(lambda: self.proxima_musica(-1))
+            b_mp = QPushButton(); b_mp.setObjectName("redondo"); b_mp.setFixedSize(30, 30)
+            b_mp.setIcon(self._ico_prox_c); b_mp.clicked.connect(lambda: self.proxima_musica(1))
             h.addWidget(b_ma); h.addWidget(b_mp)
+
+            div2 = QFrame(); div2.setObjectName("divisor"); div2.setFixedWidth(1)
+            h.addWidget(div2)
+
             meio = QVBoxLayout()
             atual = self._atual()
-            self.lbl_atual = QLabel(f"🎬 {atual['nome']}  ·  Mesmo em todas as telas" if atual else "Nenhum wallpaper aplicado")
-            self.lbl_musica = QLabel(f"♪ {self.estado['musica_atual']}" if self.estado.get("musica_atual") else "♪ No mp3 music set")
+            self.lbl_atual = QLabel(f"🎬 {atual['nome']}  ·  Mesmo em todas as telas" if atual
+                                    else T("Nenhum papel de parede aplicado"))
+            self.lbl_musica = QLabel(f"♪ {self.estado['musica_atual']}" if self.estado.get("musica_atual")
+                                     else "♪ No mp3 music set")
             self.lbl_musica.setObjectName("suave")
             meio.addWidget(self.lbl_atual); meio.addWidget(self.lbl_musica)
             h.addLayout(meio, 1)
-            h.addWidget(QLabel("🔊"))
+
+            lbl_som = QLabel()
+            lbl_som.setPixmap(_icone_desenhado("som", cor="#C9C7D1", tam=28).pixmap(28, 28))
+            h.addWidget(lbl_som)
             self.slider_vol = QSlider(Qt.Orientation.Horizontal); self.slider_vol.setRange(0, 100)
-            self.slider_vol.setValue(self.estado["volume"]); self.slider_vol.setFixedWidth(120)
+            self.slider_vol.setValue(self.estado["volume"]); self.slider_vol.setFixedWidth(110)
             self.slider_vol.valueChanged.connect(self._volume)
             h.addWidget(self.slider_vol)
-            return barra
+            self.lbl_vol = QLabel(f"{self.estado['volume']}%"); self.lbl_vol.setFixedWidth(38)
+            h.addWidget(self.lbl_vol)
+            return embrulho
 
         def _alternar_pausa(self):
             self.estado["pausado"] = not self.estado["pausado"]
             self.player_desktop.pausar(self.estado["pausado"])
-            self.btn_pausar.setText("▶ Resume wallpaper" if self.estado["pausado"] else "⏸ Pause wallpaper")
+            self.btn_pausar.setText(T("Continuar papel de parede") if self.estado["pausado"] else T("Pausar papel de parede"))
+            self.btn_pausar.setIcon(self._ico_play if self.estado["pausado"] else self._ico_pausa)
             self._salvar()
 
         def _alternar_musica(self):
             from PySide6.QtMultimedia import QMediaPlayer as _MP
             if self.player_musica.playbackState() == _MP.PlaybackState.PlayingState:
-                self.player_musica.pause(); self.btn_musica.setText("▶ Play music")
+                self.player_musica.pause(); self.btn_musica.setIcon(self._ico_play)
             else:
                 if self.estado.get("musica_atual"):
                     self.tocar_musica(self.estado["musica_atual"])
@@ -1442,6 +1602,8 @@ def montar_interface():
 
         def _volume(self, valor):
             self.estado["volume"] = valor
+            if hasattr(self, "lbl_vol"):
+                self.lbl_vol.setText(f"{valor}%")
             self.player_desktop.audio.setVolume(valor / 100.0)
             self.audio_musica.setVolume(valor / 100.0)
             self._salvar()
