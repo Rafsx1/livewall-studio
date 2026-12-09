@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.10.0"
+VERSAO = "0.11.0"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -424,6 +424,32 @@ def aplicar_atualizacao(novo_arquivo):
     os._exit(0)
 
 # ---------------------------------------------------------------- interface (PySide6)
+def _tamanho_ord(w):
+    try:
+        return os.path.getsize(w["caminho"])
+    except Exception:
+        return 0
+
+
+def fmt_tamanho(caminho):
+    try:
+        n = os.path.getsize(caminho)
+    except Exception:
+        return ""
+    if n >= 1024 ** 3:
+        return f"{n / 1024 ** 3:.1f}".replace(".", ",") + " GB"
+    if n >= 1024 ** 2:
+        return f"{n / 1024 ** 2:.1f}".replace(".", ",") + " MB"
+    return f"{max(1, n // 1024)} KB"
+
+
+def fmt_duracao(ms):
+    s = int((ms or 0) // 1000)
+    if s >= 3600:
+        return f"{s // 3600}:{(s % 3600) // 60:02d}:{s % 60:02d}"
+    return f"{s // 60}:{s % 60:02d}"
+
+
 def gerar_estilo(tema):
     if tema == "black":
         # BLACK Ninja (design aprovado): preto absoluto, vermelho do capuz,
@@ -517,6 +543,10 @@ _PT = {
     "On screen": "Na tela",
     "In playlist": "Na playlist",
     "Remove": "Remover",
+    "Duration: shortest first": "Duração: mais curta primeiro",
+    "Duration: longest first": "Duração: mais longa primeiro",
+    "Size: smallest first": "Tamanho: menor primeiro",
+    "Size: largest first": "Tamanho: maior primeiro",
     "No wallpaper applied yet — click a video below.": "Nenhum papel de parede aplicado ainda — clique em um vídeo abaixo.",
     "Open the Music tab": "Abrir a aba Músicas",
     "Use the bottom bar: ▶ Play music, ⏮ ⏭ to change tracks and the volume control.": "Use a barra inferior da janela: ▶ Tocar música, ⏮ ⏭ para trocar de faixa e o controle de volume.",
@@ -547,7 +577,7 @@ def montar_interface():
         QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
         QPushButton, QLabel, QLineEdit, QComboBox, QScrollArea, QFrame, QFileDialog,
         QSlider, QCheckBox, QSpinBox, QMessageBox, QStackedWidget, QSizePolicy, QProgressDialog, QStackedLayout,
-        QSystemTrayIcon, QMenu, QInputDialog, QGraphicsOpacityEffect)
+        QSystemTrayIcon, QMenu, QInputDialog, QGraphicsOpacityEffect, QSpacerItem)
 
     estado = carregar_estado()
 
@@ -1062,7 +1092,9 @@ def montar_interface():
             busca = QHBoxLayout()
             self.txt_busca = QLineEdit(); self.txt_busca.setPlaceholderText(T("Search wallpapers"))
             self.txt_busca.textChanged.connect(lambda _t: self._render_grade())
-            self.cmb_ordem = QComboBox(); self.cmb_ordem.addItems([T("Newest first"), T("Oldest first"), T("Name A–Z")])
+            self.cmb_ordem = QComboBox(); self.cmb_ordem.addItems([T("Newest first"), T("Oldest first"), T("Name A–Z"),
+                T("Duration: shortest first"), T("Duration: longest first"),
+                T("Size: smallest first"), T("Size: largest first")])
             self.cmb_ordem.currentIndexChanged.connect(lambda _i: self._render_grade())
             busca.addWidget(self.txt_busca, 1); busca.addWidget(self.cmb_ordem)
             self.cmb_filtro = QComboBox()
@@ -1135,8 +1167,16 @@ def montar_interface():
                 itens.sort(key=lambda w: -w["adicionado_em"])
             elif ordem == 1:
                 itens.sort(key=lambda w: w["adicionado_em"])
-            else:
+            elif ordem == 2:
                 itens.sort(key=lambda w: w["nome"].lower())
+            elif ordem == 3:
+                itens.sort(key=lambda w: (not w.get("duracao_ms"), w.get("duracao_ms") or 0))
+            elif ordem == 4:
+                itens.sort(key=lambda w: -(w.get("duracao_ms") or 0))
+            elif ordem == 5:
+                itens.sort(key=lambda w: _tamanho_ord(w))
+            elif ordem == 6:
+                itens.sort(key=lambda w: -_tamanho_ord(w))
             return itens
 
         def _render_grade(self):
@@ -1158,6 +1198,15 @@ def montar_interface():
             colunas = 4 if self.modo_grade else 1
             for i, w in enumerate(itens):
                 self.grid.addWidget(self._cartao(w, atual and w["id"] == atual["id"]), i // colunas, i % colunas)
+            if itens:
+                # o espaço que sobra na janela fica EMBAIXO da grade (linha
+                # elástica vazia), nunca esticando os cartões
+                linhas = (len(itens) + colunas - 1) // colunas
+                for r in range(64):
+                    self.grid.setRowStretch(r, 0)
+                self.grid.setRowStretch(linhas, 1)
+                self.grid.addItem(QSpacerItem(1, 1, QSizePolicy.Policy.Minimum,
+                                              QSizePolicy.Policy.Expanding), linhas, 0)
             if self.estado["config"].get("idioma", "pt") == "pt":
                 self.lbl_contagem.setText(f"1–{len(itens)} de {len(itens)} vídeos")
             else:
@@ -1188,7 +1237,8 @@ def montar_interface():
                 fundo = self._fundos.get(w["id"])
                 if fundo is not None:
                     fundo.setText("")
-                    fundo.setPixmap(QPixmap(ok).scaled(200, 112, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                    larg, alt = (180, 96) if self.modo_grade else (200, 112)
+                    fundo.setPixmap(QPixmap(ok).scaled(larg, alt, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                                                        Qt.TransformationMode.SmoothTransformation))
             if self._fila_thumbs:
                 QTimer.singleShot(400, self._gerar_proxima_thumb)
@@ -1196,21 +1246,34 @@ def montar_interface():
         def _cartao(self, w, selecionado):
             f = QFrame(); f.setObjectName("cartao")
             f.setProperty("selecionado", "true" if selecionado else "false")
-            f.setFixedWidth(215 if self.modo_grade else 640)
+            f.setFixedWidth(196 if self.modo_grade else 640)
             v = QVBoxLayout(f); v.setContentsMargins(8, 8, 8, 8)
             # Prévia ANIMADA: o próprio vídeo tocando (mudo, em loop) dentro do
             # quadrado — dá pra ver qual é cada wallpaper antes de escolher.
-            caixa = QWidget(); caixa.setFixedHeight(112)
+            larg, alt = (180, 96) if self.modo_grade else (200, 112)
+            caixa = QWidget(); caixa.setFixedHeight(alt)
             pilha = QStackedLayout(caixa); pilha.setContentsMargins(0, 0, 0, 0)
             fundo = QLabel()
             if w.get("thumb") and os.path.exists(w["thumb"]):
-                fundo.setPixmap(QPixmap(w["thumb"]).scaled(200, 112, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                fundo.setPixmap(QPixmap(w["thumb"]).scaled(larg, alt, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                                                            Qt.TransformationMode.SmoothTransformation))
             else:
                 fundo.setText("▶  vídeo"); fundo.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 fundo.setStyleSheet("background:#26262E;border-radius:8px;color:#9A97A5;")
             pilha.addWidget(fundo)
             self._fundos[w["id"]] = fundo
+            badge = None
+            if self.modo_grade:
+                badge = QLabel(caixa)
+                badge.setStyleSheet("background:rgba(0,0,0,0.75);color:#FFFFFF;"
+                                    "font-size:10px;font-weight:600;border-radius:4px;padding:1px 5px;")
+                badge.setGeometry(180 - 50, 96 - 22, 44, 16)
+                badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                if w.get("duracao_ms"):
+                    badge.setText(fmt_duracao(w["duracao_ms"]))
+                else:
+                    badge.hide()
+                badge.raise_()
             try:
                 video = QVideoWidget(caixa)
                 player = QMediaPlayer(f)
@@ -1221,6 +1284,9 @@ def montar_interface():
                 player.errorOccurred.connect(lambda _e, _t, p=pilha, fd=fundo: p.setCurrentWidget(fd))
                 player.errorOccurred.connect(lambda _e, _t, item=w: registrar_erro("cartao " + item["nome"], f"{_e} | {_t}"))
                 player.setSource(QUrl.fromLocalFile(w["caminho"]))
+                if badge is not None:
+                    player.durationChanged.connect(
+                        lambda ms, item=w, b=badge: self._duracao_lida(item, b, ms))
                 pilha.addWidget(video)
                 pilha.setCurrentWidget(fundo)  # parado: mostra a foto; toca só no hover
                 self._hover.registrar(caixa, player, pilha, fundo, video)
@@ -1236,12 +1302,26 @@ def montar_interface():
                 sel.setStyleSheet("color:#FF5A5A;font-weight:700;" if black
                                   else "color:#A49BE0;font-weight:700;")
                 v.addWidget(sel)
+            linha_nome = QHBoxLayout()
             nome = QLabel(w["nome"]); nome.setWordWrap(True)
-            v.addWidget(nome)
+            linha_nome.addWidget(nome, 1)
+            b_ren = QPushButton("✎"); b_ren.setFixedSize(24, 24)
+            b_ren.setToolTip("Renomear este vídeo")
+            b_ren.clicked.connect(lambda _=False, item=w: self._renomear(item))
+            linha_nome.addWidget(b_ren)
+            v.addLayout(linha_nome)
+            partes = []
+            if not self.modo_grade and w.get("duracao_ms"):
+                partes.append(fmt_duracao(w["duracao_ms"]))
             if w.get("etiquetas"):
-                lbl_tags = QLabel("🏷 " + " · ".join(w["etiquetas"]))
-                lbl_tags.setObjectName("suave"); lbl_tags.setWordWrap(True)
-                v.addWidget(lbl_tags)
+                partes.append("🏷 " + " · ".join(w["etiquetas"]))
+            tam = fmt_tamanho(w["caminho"])
+            if tam:
+                partes.append(tam)
+            if partes:
+                lbl_info = QLabel(" · ".join(partes))
+                lbl_info.setObjectName("suave"); lbl_info.setWordWrap(True)
+                v.addWidget(lbl_info)
             linha = QHBoxLayout()
             chk = QCheckBox(T("In playlist")); chk.setChecked(w["na_playlist"])
             chk.toggled.connect(lambda marcado, item=w: self._toggle_playlist(item, marcado))
@@ -1283,6 +1363,26 @@ def montar_interface():
                     tags.append(t)
             w["etiquetas"] = tags
             self._salvar(); self._render_grade()
+
+        def _duracao_lida(self, w, badge, ms):
+            if not ms or ms <= 0:
+                return
+            if w.get("duracao_ms") != ms:
+                w["duracao_ms"] = ms
+                self._salvar()
+            try:
+                badge.setText(fmt_duracao(ms)); badge.show(); badge.raise_()
+            except Exception:
+                pass
+
+        def _renomear(self, w):
+            novo, ok = QInputDialog.getText(
+                self, "Renomear vídeo",
+                "Novo nome deste vídeo (muda só na biblioteca;\n o arquivo no PC continua igual):",
+                text=w["nome"])
+            if ok and novo.strip():
+                w["nome"] = novo.strip()
+                self._salvar(); self._render_grade()
 
         def _remover(self, w):
             self.estado["wallpapers"] = [x for x in self.estado["wallpapers"] if x["id"] != w["id"]]
