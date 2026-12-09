@@ -40,11 +40,13 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.11.0"
+VERSAO = "0.12.0"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
     "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/versao.json")
+URL_CATALOGO = os.environ.get("LIVEWALL_CATALOGO_URL",
+    "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo.json")
 
 # ---------------------------------------------------------------- pastas/dados
 def pasta_dados():
@@ -431,16 +433,20 @@ def _tamanho_ord(w):
         return 0
 
 
-def fmt_tamanho(caminho):
-    try:
-        n = os.path.getsize(caminho)
-    except Exception:
-        return ""
+def fmt_bytes(n):
+    n = n or 0
     if n >= 1024 ** 3:
         return f"{n / 1024 ** 3:.1f}".replace(".", ",") + " GB"
     if n >= 1024 ** 2:
         return f"{n / 1024 ** 2:.1f}".replace(".", ",") + " MB"
     return f"{max(1, n // 1024)} KB"
+
+
+def fmt_tamanho(caminho):
+    try:
+        return fmt_bytes(os.path.getsize(caminho))
+    except Exception:
+        return ""
 
 
 def fmt_duracao(ms):
@@ -518,6 +524,12 @@ QFrame#divisor { background:#34343E; border:none; }
 # tradução reversa em _EN. Padrão do programa: Português.
 _PT = {
     "▦  Live Wallpapers": "▦  Papéis de parede",
+    "▤  Library": "▤  Biblioteca",
+    "Library": "Biblioteca",
+    "Download by link": "Baixar por link",
+    "Download": "Baixar",
+    "All": "Todos",
+    "Paste a Moewalls or Motionbgs link (or a direct video link)": "Cole o link do Moewalls ou Motionbgs (ou o link direto do vídeo)",
     "♪  Music": "♪  Músicas",
     "☰  Wallpaper Playlist": "☰  Playlist de papéis de parede",
     "◐  Screensaver": "◐  Protetor de tela",
@@ -692,6 +704,12 @@ def montar_interface():
         # foi o defeito que escondia o aviso de atualizacao na abertura).
         achou = Signal(dict)
 
+    class _SinaisBiblio(QObject):
+        catalogo = Signal(object)
+        foto = Signal(str, str)
+        link = Signal(str, str)
+        erro = Signal(str)
+
     class FiltroHover(QObject):
         """Toca a prévia do cartão só com o mouse por cima (performance):
         sem hover, o cartão mostra a foto parada do vídeo."""
@@ -731,6 +749,15 @@ def montar_interface():
 
             self._sinais_checagem = _SinaisChecagem()
             self._sinais_checagem.achou.connect(self._oferecer_update)
+            self._sinais_biblio = _SinaisBiblio()
+            self._sinais_vivos = []
+            self._sinais_biblio.catalogo.connect(self._catalogo_recebido)
+            self._sinais_biblio.foto.connect(self._biblio_foto)
+            self._sinais_biblio.link.connect(self._link_resolvido)
+            self._sinais_biblio.erro.connect(self._biblio_erro)
+            self._catalogo = None
+            self._biblio_categoria = "Todos"
+            self._biblio_fotos = {}
             # pré-visualizações animadas dos cartões
             self._previews = []
             self._fundos = {}
@@ -753,6 +780,7 @@ def montar_interface():
 
             self.paginas = {
                 "wallpapers": self._pagina_wallpapers(),
+                "biblioteca": self._pagina_biblioteca(),
                 "musica": self._pagina_musica(),
                 "playlist": self._pagina_playlist(),
                 "screensaver": self._pagina_screensaver(),
@@ -838,7 +866,7 @@ def montar_interface():
             topo.addWidget(titulo); topo.addStretch(1)
             v.addLayout(topo); v.addSpacing(14)
             self.botoes_menu = {}
-            for nome, rotulo in [("wallpapers", "▦  Live Wallpapers"), ("musica", "♪  Music"),
+            for nome, rotulo in [("wallpapers", "▦  Live Wallpapers"), ("biblioteca", "▤  Library"), ("musica", "♪  Music"),
                                  ("playlist", "☰  Wallpaper Playlist"), ("screensaver", "◐  Screensaver"),
                                  ("player", "▶  Mini MP3 Player"), ("config", "⚙  Settings")]:
                 b = QPushButton(T(rotulo)); b.setObjectName("menu")
@@ -951,6 +979,9 @@ def montar_interface():
                 b.style().unpolish(b); b.style().polish(b)
             if nome == "wallpapers":
                 self._render_grade()
+            elif nome == "biblioteca":
+                if self._catalogo is None:
+                    self._carregar_catalogo()
             elif nome == "playlist":
                 self._render_playlist()
             elif nome == "musica":
@@ -1426,6 +1457,242 @@ def montar_interface():
                 ".mkv) ou pacotes .zip com vídeos dentro.")
 
         # ---------- página: música ----------
+        # ------------------------------------------------------------ Biblioteca
+        def _pagina_biblioteca(self):
+            w = QWidget(); w.setObjectName("fundoTransparente")
+            v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
+            t = QLabel(T("Library")); t.setObjectName("titulo"); v.addWidget(t)
+            painel = QFrame(); painel.setObjectName("cartao")
+            pv = QVBoxLayout(painel); pv.setContentsMargins(12, 10, 12, 12)
+            lbl = QLabel("⬇  " + T("Download by link")); lbl.setStyleSheet("font-weight:700;")
+            pv.addWidget(lbl)
+            linha = QHBoxLayout()
+            self.txt_link = QLineEdit()
+            self.txt_link.setPlaceholderText(T("Paste a Moewalls or Motionbgs link (or a direct video link)"))
+            self.txt_link.returnPressed.connect(self._baixar_link)
+            linha.addWidget(self.txt_link, 1)
+            b = QPushButton(T("Download")); b.setObjectName("primario")
+            b.clicked.connect(self._baixar_link)
+            linha.addWidget(b)
+            pv.addLayout(linha)
+            v.addWidget(painel)
+            self.linha_categorias = QHBoxLayout(); self.linha_categorias.setSpacing(6)
+            v.addLayout(self.linha_categorias)
+            self.lbl_biblio_status = QLabel(""); self.lbl_biblio_status.setObjectName("suave")
+            v.addWidget(self.lbl_biblio_status)
+            self.biblio_scroll = QScrollArea(); self.biblio_scroll.setWidgetResizable(True)
+            self.biblio_scroll.setObjectName("fundoTransparente")
+            self.biblio_area = QWidget(); self.biblio_area.setObjectName("fundoTransparente")
+            self.biblio_grid = QGridLayout(self.biblio_area); self.biblio_grid.setSpacing(14)
+            self.biblio_grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+            self.biblio_scroll.setWidget(self.biblio_area)
+            v.addWidget(self.biblio_scroll, 1)
+            return w
+
+        def _carregar_catalogo(self):
+            import threading, time, urllib.request
+            self.lbl_biblio_status.setText("Carregando a biblioteca…")
+            def alvo():
+                try:
+                    url = URL_CATALOGO + ("&" if "?" in URL_CATALOGO else "?") + "t=" + str(int(time.time()))
+                    req = urllib.request.Request(url, headers={"User-Agent": "LiveWallStudio"})
+                    with urllib.request.urlopen(req, timeout=30) as r:
+                        dados = json.loads(r.read().decode("utf-8"))
+                    self._sinais_biblio.catalogo.emit(dados)
+                except Exception as e:
+                    self._sinais_biblio.erro.emit(
+                        "Não consegui carregar a biblioteca. Confira sua internet e abra a página de novo.\n(" + str(e) + ")")
+            threading.Thread(target=alvo, daemon=True).start()
+
+        def _catalogo_recebido(self, dados):
+            self._catalogo = (dados or {}).get("itens") or []
+            while self.linha_categorias.count():
+                it = self.linha_categorias.takeAt(0)
+                if it.widget():
+                    it.widget().deleteLater()
+            cats = ["Todos"] + sorted({i.get("categoria", "Outros") for i in self._catalogo})
+            self._biblio_categoria = "Todos"
+            for c in cats:
+                b = QPushButton(T("All") if c == "Todos" else c)
+                b.setCheckable(True); b.setChecked(c == "Todos")
+                b.clicked.connect(lambda _=False, cat=c: self._biblio_filtrar(cat))
+                self.linha_categorias.addWidget(b)
+            self.linha_categorias.addStretch(1)
+            self.lbl_biblio_status.setText(f"{len(self._catalogo)} wallpapers na biblioteca")
+            self._render_biblio()
+            import threading, urllib.request
+            def fotos():
+                pasta = os.path.join(DADOS, "catalogo_fotos"); os.makedirs(pasta, exist_ok=True)
+                for item in self._catalogo:
+                    destino = os.path.join(pasta, item["id"] + ".jpg")
+                    if not os.path.exists(destino):
+                        try:
+                            req = urllib.request.Request(item["foto"], headers={"User-Agent": "LiveWallStudio"})
+                            with urllib.request.urlopen(req, timeout=30) as r, open(destino, "wb") as f:
+                                f.write(r.read())
+                        except Exception:
+                            continue
+                    self._sinais_biblio.foto.emit(item["id"], destino)
+            threading.Thread(target=fotos, daemon=True).start()
+
+        def _biblio_filtrar(self, categoria):
+            self._biblio_categoria = categoria
+            alvo = T("All") if categoria == "Todos" else categoria
+            for i in range(self.linha_categorias.count()):
+                wd = self.linha_categorias.itemAt(i).widget()
+                if isinstance(wd, QPushButton):
+                    wd.setChecked(wd.text() == alvo)
+            self._render_biblio()
+
+        def _biblio_foto(self, item_id, caminho):
+            lbl = self._biblio_fotos.get(item_id)
+            if lbl is not None and os.path.exists(caminho):
+                lbl.setText("")
+                lbl.setPixmap(QPixmap(caminho).scaled(180, 96, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                                      Qt.TransformationMode.SmoothTransformation))
+
+        def _biblio_erro(self, mensagem):
+            self.lbl_biblio_status.setText(mensagem)
+
+        def _render_biblio(self):
+            while self.biblio_grid.count():
+                it = self.biblio_grid.takeAt(0)
+                if it.widget():
+                    it.widget().deleteLater()
+            self._biblio_fotos = {}
+            itens = [i for i in (self._catalogo or [])
+                     if self._biblio_categoria == "Todos" or i.get("categoria") == self._biblio_categoria]
+            baixados = {w.get("catalogo_id") for w in self.estado["wallpapers"]}
+            for idx, item in enumerate(itens):
+                f = QFrame(); f.setObjectName("cartao"); f.setFixedWidth(196)
+                v = QVBoxLayout(f); v.setContentsMargins(8, 8, 8, 8)
+                foto = QLabel("▶  vídeo"); foto.setFixedHeight(96)
+                foto.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                foto.setStyleSheet("background:#26262E;border-radius:8px;color:#9A97A5;")
+                v.addWidget(foto)
+                self._biblio_fotos[item["id"]] = foto
+                pasta = os.path.join(DADOS, "catalogo_fotos", item["id"] + ".jpg")
+                if os.path.exists(pasta):
+                    self._biblio_foto(item["id"], pasta)
+                nome = QLabel(item["nome"]); nome.setWordWrap(True); v.addWidget(nome)
+                info = QLabel(f"{item.get('duracao', '')} · {fmt_bytes(item.get('tamanho', 0))} · {item.get('categoria', '')}")
+                info.setObjectName("suave"); v.addWidget(info)
+                if item["id"] in baixados:
+                    b = QPushButton("✓ Na biblioteca"); b.setEnabled(False)
+                else:
+                    b = QPushButton("⬇  " + T("Download")); b.setObjectName("primario")
+                    b.clicked.connect(lambda _=False, it2=item: self._baixar_item_catalogo(it2))
+                v.addWidget(b)
+                self.biblio_grid.addWidget(f, idx // 4, idx % 4)
+            if itens:
+                linhas = (len(itens) + 3) // 4
+                for r in range(64):
+                    self.biblio_grid.setRowStretch(r, 0)
+                self.biblio_grid.setRowStretch(linhas, 1)
+                self.biblio_grid.addItem(QSpacerItem(1, 1, QSizePolicy.Policy.Minimum,
+                                                     QSizePolicy.Policy.Expanding), linhas, 0)
+
+        def _baixar_com_progresso(self, url, destino, titulo, ao_ok):
+            barra = QProgressDialog(titulo, None, 0, 100, self)
+            barra.setWindowTitle(APP_NOME)
+            barra.setMinimumDuration(0)
+            barra.show()
+            sinais = _SinaisUpdate(); self._sinais_vivos.append(sinais)
+            sinais.progresso.connect(barra.setValue)
+            def pronto(caminho):
+                barra.close(); ao_ok(caminho)
+            sinais.pronto.connect(pronto)
+            def falhou(m):
+                barra.close()
+                QMessageBox.warning(self, APP_NOME, "Não consegui baixar.\n\n" + str(m))
+            sinais.erro.connect(falhou)
+            import threading
+            def alvo():
+                try:
+                    baixar_arquivo(url, destino, progresso=lambda p: sinais.progresso.emit(p))
+                    sinais.pronto.emit(destino)
+                except Exception as e:
+                    sinais.erro.emit(str(e))
+            threading.Thread(target=alvo, daemon=True).start()
+
+        def _importar_baixado(self, caminho, nome=None, catalogo_id=None, categoria=None):
+            antes = {w["id"] for w in self.estado["wallpapers"]}
+            n = importar_arquivo(self.estado, caminho)
+            if not n:
+                QMessageBox.warning(self, APP_NOME, "O arquivo baixado não é um vídeo válido.")
+                return
+            for w in self.estado["wallpapers"]:
+                if w["id"] not in antes:
+                    if nome:
+                        w["nome"] = nome
+                    if catalogo_id:
+                        w["catalogo_id"] = catalogo_id
+                    if categoria:
+                        w["etiquetas"] = [categoria.lower()]
+            self._salvar(); self._render_grade(); self._render_biblio()
+
+        def _baixar_item_catalogo(self, item):
+            pasta = os.path.join(DADOS, "catalogo_tmp"); os.makedirs(pasta, exist_ok=True)
+            tmp = os.path.join(pasta, item["id"] + ".mp4")
+            def ok(caminho):
+                self._importar_baixado(caminho, nome=item["nome"], catalogo_id=item["id"],
+                                       categoria=item.get("categoria"))
+                QMessageBox.information(self, APP_NOME,
+                    f"“{item['nome']}” já está nos seus Papéis de parede.")
+            self._baixar_com_progresso(item["video"], tmp, "Baixando " + item["nome"] + "…", ok)
+
+        def _baixar_link(self):
+            url = self.txt_link.text().strip()
+            if not url.startswith("http"):
+                QMessageBox.information(self, APP_NOME, "Cole um link válido primeiro (começando com http).")
+                return
+            self.lbl_biblio_status.setText("Procurando o vídeo nesse link…")
+            import threading, re, urllib.request
+            def alvo():
+                try:
+                    if re.search(r"\.(mp4|webm|mkv|mov)(\?|#|$)", url, re.I):
+                        self._sinais_biblio.link.emit(url, "")
+                        return
+                    req = urllib.request.Request(url, headers={"User-Agent":
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
+                    with urllib.request.urlopen(req, timeout=30) as r:
+                        tipo = r.headers.get_content_type() or ""
+                        if tipo.startswith("video/"):
+                            self._sinais_biblio.link.emit(url, "")
+                            return
+                        html = r.read().decode("utf-8", "ignore")
+                    titulo = ""
+                    m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+                    if m:
+                        titulo = re.sub(r"\s+", " ", m.group(1)).strip()
+                        titulo = re.split(r"\s*[|–—]\s*|\s+-\s+", titulo)[0].strip()[:60]
+                    links = [l.replace("&amp;", "&") for l in
+                             re.findall(r"https?://[^\s\"'<>]+?\.mp4(?:\?[^\s\"'<>]*)?", html)]
+                    if not links:
+                        self._sinais_biblio.erro.emit(
+                            "Não achei o vídeo nessa página. Abra a página do wallpaper no site, "
+                            "clique no botão de download dela e cole aqui o link direto do arquivo.")
+                        return
+                    links.sort(key=lambda l: ("download" not in l.lower(), len(l)))
+                    self._sinais_biblio.link.emit(links[0], titulo)
+                except Exception as e:
+                    self._sinais_biblio.erro.emit("Não consegui abrir esse link.\n(" + str(e) + ")")
+            threading.Thread(target=alvo, daemon=True).start()
+
+        def _link_resolvido(self, url_video, titulo):
+            self.lbl_biblio_status.setText("Vídeo encontrado — baixando…")
+            pasta = os.path.join(DADOS, "catalogo_tmp"); os.makedirs(pasta, exist_ok=True)
+            base = os.path.basename(url_video.split("?")[0]) or "video.mp4"
+            if "." not in base:
+                base += ".mp4"
+            tmp = os.path.join(pasta, base)
+            def ok(caminho):
+                self._importar_baixado(caminho, nome=titulo or None)
+                self.txt_link.clear()
+                self.lbl_biblio_status.setText("Pronto! O vídeo já está nos seus Papéis de parede.")
+                QMessageBox.information(self, APP_NOME, "Vídeo baixado e adicionado aos seus Papéis de parede.")
+            self._baixar_com_progresso(url_video, tmp, "Baixando vídeo do link…", ok)
+
         def _pagina_musica(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 12)
             t = QLabel(T("Music")); t.setObjectName("titulo"); v.addWidget(t)
