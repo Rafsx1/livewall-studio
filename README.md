@@ -1,4 +1,4 @@
-# LiveWall Studio — v0.8.0
+# LiveWall Studio — v0.10.0
 
 Programa de **papéis de parede animados (vídeo)** para Windows, com código próprio,
 inspirado no fluxo de apps como o da foto: biblioteca de vídeos em grade,
