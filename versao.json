@@ -1,5 +1,5 @@
 {
- "notas": "NOVO VISUAL: tema BLACK Ninja (preto e vermelho, com o ninja grande transparente no fundo) - da pra trocar pro roxo classico e ajustar a forca da marca dagua nas Settings. E mais: marque videos com a ESTRELA de favorito e coloque ETIQUETAS (anime, carros, natureza) pelo botao da etiquetinha - depois filtre por elas na biblioteca.",
- "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.9.0/LiveWallStudio-Setup.exe",
- "versao": "0.9.0"
+ "notas": "Barra inferior NOVA (design aprovado): flutuante, botoes redondos com icones desenhados, botao principal em pilula e volume com porcentagem. E o programa agora fala PORTUGUES: menus, botoes e telas traduzidos (da pra voltar pro ingles em Settings > Idioma).",
+ "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.10.0/LiveWallStudio-Setup.exe",
+ "versao": "0.10.0"
 }
