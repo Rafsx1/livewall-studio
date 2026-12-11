@@ -290,6 +290,7 @@
             <video autoplay muted loop playsinline preload="auto"
                    poster="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/ninja-telhado.jpg"
                    aria-label="Vídeo de demonstração de como funciona o LiveWall Studio">
+              <source src="https://rafsx1.github.io/livewall-studio/site/demo.mp4" type="video/mp4">
               <source src="https://cdn.jsdelivr.net/gh/Rafsx1/livewall-studio@77c5a437a66d77d7b875c5668a40d66a4f1a310d/site/demo.mp4" type="video/mp4">
               <source src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/site/demo.mp4" type="video/mp4">
             </video>
@@ -305,7 +306,7 @@
   <section id="wallpapers">
     <div class="container">
       <h2 class="secao-titulo">Wallpapers que se mexem <span class="vermelho">de verdade</span></h2>
-      <p class="secao-sub">Estes são os wallpapers da Biblioteca do programa — e a coleção cresce sem você precisar atualizar nada.</p>
+      <p class="secao-sub">Estes são os 14 wallpapers da Biblioteca do programa — e a coleção cresce sem você precisar atualizar nada.</p>
       <div class="grade-wallpapers" id="grade-wallpapers"></div>
       <p class="dica-hover">Passe o mouse (ou toque) num cartão para ver o wallpaper se mexendo. 👆</p>
     </div>
@@ -399,10 +400,11 @@
 
 <script>
   // Catálogo da Biblioteca (mesmos itens do programa).
-  // Fotos vêm do raw.githubusercontent; os vídeos tocam via CDN jsDelivr
-  // (o raw serve .mp4 como octet-stream e o navegador não reproduz).
+  // Fotos vêm do raw.githubusercontent; os vídeos tocam pelo próprio
+  // GitHub Pages (o raw serve .mp4 como octet-stream e o navegador não
+  // reproduz, e o jsDelivr recusou arquivos novos pelo limite de pacote).
   var BASE_FOTO  = "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/";
-  var BASE_VIDEO = "https://cdn.jsdelivr.net/gh/Rafsx1/livewall-studio@77c5a437a66d77d7b875c5668a40d66a4f1a310d/catalogo/";
+  var BASE_VIDEO = "https://rafsx1.github.io/livewall-studio/catalogo/";
   var WALLPAPERS = [
     { id: "goku-super-saiyajin", nome: "Goku Super Saiyajin", categoria: "Anime" },
     { id: "itachi-corvos",       nome: "Itachi e os Corvos",  categoria: "Anime" },
@@ -411,6 +413,8 @@
     { id: "killua-godspeed",     nome: "Killua — Godspeed",   categoria: "Anime" },
     { id: "luffy-gear5",         nome: "Luffy — Gear 5",      categoria: "Anime" },
     { id: "luffy-navio",         nome: "Luffy — No Navio",    categoria: "Anime" },
+    { id: "garota-oni",          nome: "Garota Oni — Olhos Vermelhos",   categoria: "Anime" },
+    { id: "garota-oni-2",        nome: "Garota Oni — Olhos Vermelhos 2", categoria: "Anime" },
     { id: "cascata-floresta",    nome: "Cascata na Floresta", categoria: "Natureza" },
     { id: "cerejeira-lago",      nome: "Cerejeira no Lago",   categoria: "Natureza" },
     { id: "cidade-cyberpunk",    nome: "Cidade Cyberpunk",    categoria: "Games" },
