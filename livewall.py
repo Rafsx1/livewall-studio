@@ -40,7 +40,7 @@ APP_NOME = "LiveWall Studio"
 EXTS_VIDEO = {".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv"}
 EXTS_MUSICA = {".mp3", ".wav", ".ogg", ".m4a"}
 
-VERSAO = "0.12.0"
+VERSAO = "0.12.1"
 # Endereço onde o programa procura novidades (arquivo versao.json hospedado por voce).
 # Troque pela URL real (ex.: GitHub) - veja o README, secao de atualizacoes automaticas.
 URL_VERSAO = os.environ.get("LIVEWALL_UPDATE_URL",
@@ -1978,7 +1978,31 @@ def montar_interface():
     app = QApplication(sys.argv)
     app.setStyleSheet(gerar_estilo(estado["config"].get("tema", "black")))
     app.setApplicationName(APP_NOME)
+    # Trava de cópia única: se o programa já estiver aberto (ex.: abriu com o
+    # Windows e ficou na bandeja), clicar no atalho só traz a janela que já
+    # existe — nunca abre uma segunda cópia (era o que duplicava o ícone).
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+    _sock = QLocalSocket()
+    _sock.connectToServer("LiveWallStudio-unico")
+    if _sock.waitForConnected(400):
+        _sock.write(b"quieto" if "--minimizado" in sys.argv else b"mostrar")
+        _sock.flush(); _sock.waitForBytesWritten(400)
+        _sock.disconnectFromServer()
+        sys.exit(0)
+    QLocalServer.removeServer("LiveWallStudio-unico")
+    servidor_unico = QLocalServer()
+    servidor_unico.listen("LiveWallStudio-unico")
     janela = Janela()
+    def _outra_copia_chamou():
+        conexao = servidor_unico.nextPendingConnection()
+        if conexao is None:
+            return
+        conexao.waitForReadyRead(400)
+        dados = bytes(conexao.readAll())
+        conexao.disconnectFromServer()
+        if b"mostrar" in dados:
+            janela._mostrar_da_bandeja()
+    servidor_unico.newConnection.connect(_outra_copia_chamou)
     if "--minimizado" not in sys.argv:
         janela.show()
     else:
