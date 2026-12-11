@@ -89,6 +89,24 @@
       "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/killua-godspeed.jpg",
       "duracao": "0:10",
       "tamanho": 15138780
+    },
+    {
+      "id": "luffy-gear5",
+      "nome": "Luffy — Gear 5",
+      "categoria": "Anime",
+      "video": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/luffy-gear5.mp4",
+      "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/luffy-gear5.jpg",
+      "duracao": "0:10",
+      "tamanho": 13558826
+    },
+    {
+      "id": "luffy-navio",
+      "nome": "Luffy — No Navio",
+      "categoria": "Anime",
+      "video": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/luffy-navio.mp4",
+      "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/luffy-navio.jpg",
+      "duracao": "0:10",
+      "tamanho": 9991212
     }
   ]
 }
