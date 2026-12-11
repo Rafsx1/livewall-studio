@@ -107,6 +107,24 @@
       "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/luffy-navio.jpg",
       "duracao": "0:10",
       "tamanho": 9991212
+    },
+    {
+      "id": "garota-oni",
+      "nome": "Garota Oni — Olhos Vermelhos",
+      "categoria": "Anime",
+      "video": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/garota-oni.mp4",
+      "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/garota-oni.jpg",
+      "duracao": "0:16",
+      "tamanho": 6847248
+    },
+    {
+      "id": "garota-oni-2",
+      "nome": "Garota Oni — Olhos Vermelhos 2",
+      "categoria": "Anime",
+      "video": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/garota-oni-2.mp4",
+      "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/garota-oni-2.jpg",
+      "duracao": "0:13",
+      "tamanho": 4030293
     }
   ]
 }
