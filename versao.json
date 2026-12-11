@@ -1,5 +1,5 @@
 {
-  "versao": "0.12.0",
-  "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.12.0/LiveWallStudio-Setup.exe",
-  "notas": "NOVA página Biblioteca: catálogo online de wallpapers gerados por IA (Anime, Natureza, Games, Carros, Espaço) pra baixar com 1 clique, e o painel Baixar por link — cole um link do Moewalls ou Motionbgs e o vídeo entra direto nos seus Papéis de parede."
+  "versao": "0.12.1",
+  "url": "https://github.com/Rafsx1/livewall-studio/releases/download/v0.12.1/LiveWallStudio-Setup.exe",
+  "notas": "Correção: o programa não abre mais duas cópias ao mesmo tempo (era o que duplicava o ícone ninja na bandeja). Clicar no atalho com ele já aberto só traz a janela que já existe."
 }
