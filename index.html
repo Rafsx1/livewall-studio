@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiveWall Studio — Papéis de parede animados para Windows</title>
+<meta name="description" content="Papéis de parede que se mexem de verdade. Biblioteca online com wallpapers de anime, natureza, games e muito mais. Baixe grátis para Windows.">
+<link rel="icon" href="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/icone.png">
+<style>
+  :root{
+    --vermelho:#E02323;
+    --vermelho-claro:#ff3b3b;
+    --fundo:#000;
+    --superficie:#0d0d10;
+    --cartao:#121216;
+    --borda:rgba(255,255,255,.09);
+    --texto:#f5f5f7;
+    --texto-suave:#a7a7b3;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--fundo);color:var(--texto);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    overflow-x:hidden;line-height:1.55;
+  }
+  a{color:inherit;text-decoration:none}
+  img,video{display:block;max-width:100%}
+  .container{width:min(1200px,92%);margin:0 auto}
+
+  /* ---------- Navegação ---------- */
+  header{
+    position:fixed;inset:0 0 auto 0;z-index:50;
+    background:rgba(0,0,0,.72);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--borda);
+  }
+  .nav{display:flex;align-items:center;gap:28px;padding:12px 0}
+  .marca{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;letter-spacing:.02em}
+  .marca img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(224,35,35,.55))}
+  .nav-links{display:flex;gap:26px;margin-left:auto;color:var(--texto-suave);font-size:.95rem}
+  .nav-links a:hover{color:#fff}
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;justify-content:center;
+    background:linear-gradient(180deg,var(--vermelho-claro),var(--vermelho));
+    color:#fff;font-weight:700;border:none;cursor:pointer;border-radius:999px;
+    box-shadow:0 8px 30px rgba(224,35,35,.45),inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(224,35,35,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+  .btn-nav{padding:10px 22px;font-size:.95rem;margin-left:8px}
+  .btn-grande{padding:18px 38px;font-size:1.12rem}
+  .btn svg{width:20px;height:20px;flex:none}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;padding:150px 0 90px;overflow:hidden}
+  .hero::before{ /* névoa / brilho vermelho */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(700px 420px at 78% 38%,rgba(224,35,35,.28),transparent 65%),
+      radial-gradient(560px 380px at 8% 90%,rgba(224,35,35,.14),transparent 65%),
+      radial-gradient(900px 500px at 50% -10%,rgba(224,35,35,.10),transparent 60%);
+  }
+  .marca-dagua{
+    position:absolute;right:-140px;top:40px;width:720px;max-width:80vw;
+    opacity:.07;pointer-events:none;filter:grayscale(20%);
+  }
+  .hero-grade{
+    position:relative;display:grid;grid-template-columns:1.02fr 1.15fr;
+    gap:48px;align-items:center;
+  }
+  .selo{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid rgba(224,35,35,.55);color:#ff6b6b;background:rgba(224,35,35,.10);
+    font-size:.78rem;font-weight:700;letter-spacing:.14em;
+    padding:7px 14px;border-radius:999px;margin-bottom:22px;
+  }
+  .selo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--vermelho);box-shadow:0 0 10px var(--vermelho)}
+  h1{font-size:clamp(3rem,7.2vw,5.6rem);line-height:.98;font-weight:900;letter-spacing:-.01em;text-transform:uppercase}
+  h1 .vermelho{color:var(--vermelho);text-shadow:0 0 34px rgba(224,35,35,.55)}
+  .hero-frase{margin:22px 0 32px;font-size:clamp(1.08rem,2vw,1.35rem);color:var(--texto-suave);max-width:30rem}
+  .hero-meta{margin-top:16px;color:var(--texto-suave);font-size:.92rem}
+  .estrelas{margin-top:14px;color:#ffc531;font-size:1.05rem;letter-spacing:3px}
+  .estrelas span{color:var(--texto-suave);letter-spacing:0;font-size:.92rem;margin-left:8px}
+
+  /* monitor inclinado */
+  .palco{position:relative;perspective:1400px;padding:26px 10px 44px}
+  .palco::before{
+    content:"";position:absolute;inset:8% 2% 12% 8%;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(224,35,35,.45),transparent 72%);
+    filter:blur(28px);pointer-events:none;
+  }
+  .monitor{
+    position:relative;transform:rotateY(-14deg) rotateX(4deg);
+    transform-style:preserve-3d;
+    background:#0a0a0c;border:1px solid rgba(255,255,255,.16);
+    border-radius:16px;padding:12px 12px 14px;
+    box-shadow:0 50px 90px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.6),0 0 70px rgba(224,35,35,.28);
+  }
+  .monitor-tela{border-radius:9px;overflow:hidden;background:#000;aspect-ratio:16/9}
+  .monitor-tela video{width:100%;height:100%;object-fit:cover}
+  .monitor-pe{
+    width:34%;height:34px;margin:0 auto;
+    background:linear-gradient(180deg,#1a1a1f,#0a0a0c);
+    clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);
+    transform:rotateY(-14deg);
+  }
+  .monitor-base{
+    width:52%;height:10px;margin:0 auto;border-radius:999px;
+    background:linear-gradient(180deg,#26262e,#101014);
+    box-shadow:0 18px 30px rgba(0,0,0,.8);
+  }
+  .flutuante{
+    position:absolute;width:150px;border-radius:12px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.22);
+    box-shadow:0 24px 44px rgba(0,0,0,.75),0 0 26px rgba(224,35,35,.25);
+    animation:flutuar 6s ease-in-out infinite;z-index:2;background:#111;
+  }
+  .flutuante img{width:100%;aspect-ratio:16/10;object-fit:cover}
+  .flutuante figcaption{font-size:.72rem;font-weight:600;padding:6px 9px;background:rgba(10,10,12,.92)}
+  .f1{top:-6px;left:-14px;transform:rotate(-6deg)}
+  .f2{top:6%;right:-22px;transform:rotate(5deg);animation-delay:-1.6s}
+  .f3{bottom:34px;left:-30px;transform:rotate(4deg);animation-delay:-3.1s}
+  .f4{bottom:8px;right:2%;transform:rotate(-4deg);animation-delay:-4.4s}
+  @keyframes flutuar{0%,100%{translate:0 0}50%{translate:0 -12px}}
+
+  /* ---------- Seções ---------- */
+  section{padding:88px 0;position:relative}
+  .secao-titulo{font-size:clamp(1.9rem,4vw,2.7rem);font-weight:900;text-align:center;letter-spacing:-.01em}
+  .secao-titulo .vermelho{color:var(--vermelho)}
+  .secao-sub{text-align:center;color:var(--texto-suave);margin:14px auto 48px;max-width:38rem}
+
+  /* wallpapers */
+  .grade-wallpapers{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:20px}
+  .cartao-wp{
+    background:var(--cartao);border:1px solid var(--borda);border-radius:16px;overflow:hidden;
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;cursor:pointer;
+  }
+  .cartao-wp:hover,.cartao-wp.tocando{
+    transform:translateY(-5px);border-color:rgba(224,35,35,.6);
+    box-shadow:0 22px 44px rgba(0,0,0,.7),0 0 30px rgba(224,35,35,.22);
+  }
+  .cartao-wp .midia{position:relative;aspect-ratio:16/9;background:#000}
+  .cartao-wp .midia img,.cartao-wp .midia video{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  }
+  .cartao-wp .midia video{opacity:0;transition:opacity .25s ease}
+  .cartao-wp.tocando .midia video{opacity:1}
+  .cartao-wp .play{
+    position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;
+    background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.35);
+    display:grid;place-items:center;color:#fff;font-size:.8rem;pointer-events:none;
+    transition:opacity .2s ease;
+  }
+  .cartao-wp.tocando .play{opacity:0}
+  .cartao-wp .info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px}
+  .cartao-wp .nome{font-weight:700;font-size:.98rem}
+  .cartao-wp .categoria{
+    font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:#ff6b6b;background:rgba(224,35,35,.12);border:1px solid rgba(224,35,35,.4);
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .dica-hover{text-align:center;color:var(--texto-suave);font-size:.9rem;margin-top:26px}
+
+  /* recursos */
+  .grade-recursos{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:20px}
+  .cartao-recurso{
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+    border:1px solid var(--borda);border-radius:18px;padding:28px 24px;
+    backdrop-filter:blur(6px);transition:transform .18s ease,border-color .18s ease;
+  }
+  .cartao-recurso:hover{transform:translateY(-4px);border-color:rgba(224,35,35,.55)}
+  .cartao-recurso .icone{
+    width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;
+    background:rgba(224,35,35,.13);border:1px solid rgba(224,35,35,.4);margin-bottom:16px;
+  }
+  .cartao-recurso h3{font-size:1.12rem;margin-bottom:8px}
+  .cartao-recurso p{color:var(--texto-suave);font-size:.95rem}
+
+  /* como funciona */
+  .passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:20px}
+  .passo{
+    background:var(--superficie);border:1px solid var(--borda);border-radius:18px;
+    padding:30px 24px;text-align:center;position:relative;
+  }
+  .passo .numero{
+    width:56px;height:56px;margin:0 auto 16px;border-radius:50%;
+    display:grid;place-items:center;font-size:1.45rem;font-weight:900;color:#fff;
+    background:linear-gradient(180deg,var(--vermelho-claro),var(--vermelho));
+    box-shadow:0 10px 26px rgba(224,35,35,.5);
+  }
+  .passo h3{margin-bottom:8px;font-size:1.12rem}
+  .passo p{color:var(--texto-suave);font-size:.95rem}
+  .aviso-windows{
+    margin:34px auto 0;max-width:760px;text-align:center;color:var(--texto-suave);
+    font-size:.9rem;border:1px dashed rgba(255,255,255,.18);border-radius:14px;padding:16px 20px;
+  }
+  .aviso-windows strong{color:#e8e8ee}
+
+  /* CTA final */
+  .cta{overflow:hidden;text-align:center}
+  .cta::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(720px 380px at 50% 60%,rgba(224,35,35,.30),transparent 68%);
+  }
+  .cta .container{position:relative}
+  .cta img.logo-cta{width:104px;margin:0 auto 20px;filter:drop-shadow(0 0 26px rgba(224,35,35,.6))}
+  .cta h2{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;line-height:1.08}
+  .cta p{color:var(--texto-suave);margin:16px auto 32px;max-width:34rem}
+  .cta .hero-meta{margin-top:16px}
+
+  footer{border-top:1px solid var(--borda);padding:34px 0 42px;color:var(--texto-suave);font-size:.9rem}
+  .rodape{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .rodape img{width:34px;height:34px;object-fit:contain}
+  .rodape .nome{color:#fff;font-weight:800}
+  .rodape .direitos{margin-left:auto}
+
+  @media (max-width:920px){
+    .hero{padding-top:118px}
+    .hero-grade{grid-template-columns:1fr;gap:56px}
+    .hero-frase{max-width:none}
+    .nav-links{display:none}
+    .btn-nav{margin-left:auto}
+    .marca-dagua{right:-220px;opacity:.05}
+    .flutuante{width:112px}
+    .f3{left:-8px}.f2{right:-6px}
+    section{padding:64px 0}
+    .rodape .direitos{margin-left:0;width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .flutuante{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a class="marca" href="#topo">
+      <img src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/icone.png" alt="Logo ninja do LiveWall Studio">
+      LiveWall Studio
+    </a>
+    <nav class="nav-links">
+      <a href="#wallpapers">Wallpapers</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#como-funciona">Como funciona</a>
+    </nav>
+    <a class="btn btn-nav" href="https://github.com/Rafsx1/livewall-studio/releases/latest/download/LiveWallStudio-Setup.exe">Baixar grátis</a>
+  </div>
+</header>
+
+<main id="topo">
+
+  <!-- ===== Hero ===== -->
+  <div class="hero">
+    <img class="marca-dagua" src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/icone.png" alt="" aria-hidden="true">
+    <div class="container hero-grade">
+      <div>
+        <span class="selo">NOVO • BIBLIOTECA ONLINE</span>
+        <h1>LiveWall<br><span class="vermelho">Studio</span></h1>
+        <p class="hero-frase">Papéis de parede que se mexem de verdade. Anime, natureza, games e muito mais — direto na sua área de trabalho.</p>
+        <a class="btn btn-grande" href="https://github.com/Rafsx1/livewall-studio/releases/latest/download/LiveWallStudio-Setup.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
+          Baixar para Windows — grátis
+        </a>
+        <p class="hero-meta">Windows 10/11 • 42 MB • Atualiza sozinho</p>
+        <p class="estrelas" aria-label="Avaliação cinco estrelas">★★★★★<span>Feito para quem ama anime e games</span></p>
+      </div>
+
+      <div class="palco">
+        <figure class="flutuante f1">
+          <img src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/cascata-floresta.jpg" alt="Wallpaper Cascata na Floresta" loading="lazy">
+          <figcaption>Cascata na Floresta</figcaption>
+        </figure>
+        <figure class="flutuante f2">
+          <img src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/cidade-cyberpunk.jpg" alt="Wallpaper Cidade Cyberpunk" loading="lazy">
+          <figcaption>Cidade Cyberpunk</figcaption>
+        </figure>
+        <figure class="flutuante f3">
+          <img src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/nebulosa.jpg" alt="Wallpaper Nebulosa" loading="lazy">
+          <figcaption>Nebulosa</figcaption>
+        </figure>
+        <figure class="flutuante f4">
+          <img src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/carro-esportivo.jpg" alt="Wallpaper Esportivo Noturno" loading="lazy">
+          <figcaption>Esportivo Noturno</figcaption>
+        </figure>
+
+        <div class="monitor">
+          <div class="monitor-tela">
+            <video autoplay muted loop playsinline preload="auto"
+                   poster="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/ninja-telhado.jpg"
+                   aria-label="Vídeo de demonstração de como funciona o LiveWall Studio">
+              <source src="https://cdn.jsdelivr.net/gh/Rafsx1/livewall-studio@main/site/demo.mp4" type="video/mp4">
+              <source src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/site/demo.mp4" type="video/mp4">
+            </video>
+          </div>
+        </div>
+        <div class="monitor-pe" aria-hidden="true"></div>
+        <div class="monitor-base" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Wallpapers ===== -->
+  <section id="wallpapers">
+    <div class="container">
+      <h2 class="secao-titulo">Wallpapers que se mexem <span class="vermelho">de verdade</span></h2>
+      <p class="secao-sub">Estes são os wallpapers da Biblioteca do programa — e a coleção cresce sem você precisar atualizar nada.</p>
+      <div class="grade-wallpapers" id="grade-wallpapers"></div>
+      <p class="dica-hover">Passe o mouse (ou toque) num cartão para ver o wallpaper se mexendo. 👆</p>
+    </div>
+  </section>
+
+  <!-- ===== Recursos ===== -->
+  <section id="recursos">
+    <div class="container">
+      <h2 class="secao-titulo">Por que o <span class="vermelho">LiveWall?</span></h2>
+      <p class="secao-sub">Tudo o que você precisa para deixar o PC com a sua cara, sem complicação.</p>
+      <div class="grade-recursos">
+        <article class="cartao-recurso">
+          <div class="icone" aria-hidden="true">▤</div>
+          <h3>Biblioteca online</h3>
+          <p>Wallpapers prontos para baixar dentro do programa, por categoria. Novos entram na coleção sem atualizar o app.</p>
+        </article>
+        <article class="cartao-recurso">
+          <div class="icone" aria-hidden="true">↻</div>
+          <h3>Atualização automática</h3>
+          <p>Saiu versão nova? O programa avisa e atualiza com um clique. Você nunca fica para trás.</p>
+        </article>
+        <article class="cartao-recurso">
+          <div class="icone" aria-hidden="true">⚡</div>
+          <h3>Leve e rápido</h3>
+          <p>Feito para não pesar no PC: pausa sozinho quando você joga ou minimiza e economiza energia.</p>
+        </article>
+        <article class="cartao-recurso">
+          <div class="icone" aria-hidden="true">★</div>
+          <h3>Favoritos e etiquetas</h3>
+          <p>Marque os wallpapers que você mais ama, organize com etiquetas e monte sua playlist de rotação.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Como funciona ===== -->
+  <section id="como-funciona">
+    <div class="container">
+      <h2 class="secao-titulo">Como <span class="vermelho">funciona</span></h2>
+      <p class="secao-sub">Três passos e sua tela ganha vida.</p>
+      <div class="passos">
+        <article class="passo">
+          <div class="numero">1</div>
+          <h3>Baixe e instale</h3>
+          <p>Clique no botão de baixar e instale em menos de um minuto. Sem cadastro, sem complicação.</p>
+        </article>
+        <article class="passo">
+          <div class="numero">2</div>
+          <h3>Escolha um wallpaper</h3>
+          <p>Abra a Biblioteca, escolha um wallpaper da coleção — ou importe um vídeo seu.</p>
+        </article>
+        <article class="passo">
+          <div class="numero">3</div>
+          <h3>Pronto: sua tela ganha vida</h3>
+          <p>Um clique para aplicar e a área de trabalho vira uma cena viva, atrás dos seus ícones.</p>
+        </article>
+      </div>
+      <p class="aviso-windows">
+        <strong>Um aviso honesto:</strong> na instalação, o Windows pode mostrar a tela azul
+        “O Windows protegeu o seu PC”. Isso acontece porque o programa é novo e ainda não tem
+        assinatura digital paga — não é vírus. É só clicar em
+        <strong>Mais informações → Executar assim mesmo</strong> e seguir a instalação.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== CTA final ===== -->
+  <section class="cta">
+    <div class="container">
+      <img class="logo-cta" src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/icone.png" alt="Logo ninja do LiveWall Studio">
+      <h2>Pronto pra deixar<br>seu PC <span style="color:var(--vermelho)">vivo?</span></h2>
+      <p>Baixe agora e transforme sua área de trabalho numa cena de anime, natureza ou games — se mexendo de verdade.</p>
+      <a class="btn btn-grande" href="https://github.com/Rafsx1/livewall-studio/releases/latest/download/LiveWallStudio-Setup.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
+        Baixar grátis para Windows
+      </a>
+      <p class="hero-meta">Windows 10/11 • 42 MB • Atualiza sozinho</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container rodape">
+    <img src="https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/icone.png" alt="">
+    <span class="nome">LiveWall Studio</span>
+    <span>Papéis de parede animados para Windows.</span>
+    <span class="direitos">© 2026 LiveWall Studio. Todos os direitos reservados.</span>
+  </div>
+</footer>
+
+<script>
+  // Catálogo da Biblioteca (mesmos itens do programa).
+  // Fotos vêm do raw.githubusercontent; os vídeos tocam via CDN jsDelivr
+  // (o raw serve .mp4 como octet-stream e o navegador não reproduz).
+  var BASE_FOTO  = "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/";
+  var BASE_VIDEO = "https://cdn.jsdelivr.net/gh/Rafsx1/livewall-studio@main/catalogo/";
+  var WALLPAPERS = [
+    { id: "goku-super-saiyajin", nome: "Goku Super Saiyajin", categoria: "Anime" },
+    { id: "itachi-corvos",       nome: "Itachi e os Corvos",  categoria: "Anime" },
+    { id: "ninja-telhado",       nome: "Ninja no Telhado",    categoria: "Anime" },
+    { id: "killua-lua-cheia",    nome: "Killua — Lua Cheia",  categoria: "Anime" },
+    { id: "killua-godspeed",     nome: "Killua — Godspeed",   categoria: "Anime" },
+    { id: "luffy-gear5",         nome: "Luffy — Gear 5",      categoria: "Anime" },
+    { id: "luffy-navio",         nome: "Luffy — No Navio",    categoria: "Anime" },
+    { id: "cascata-floresta",    nome: "Cascata na Floresta", categoria: "Natureza" },
+    { id: "cerejeira-lago",      nome: "Cerejeira no Lago",   categoria: "Natureza" },
+    { id: "cidade-cyberpunk",    nome: "Cidade Cyberpunk",    categoria: "Games" },
+    { id: "carro-esportivo",     nome: "Esportivo Noturno",   categoria: "Carros" },
+    { id: "nebulosa",            nome: "Nebulosa",            categoria: "Espaço" }
+  ];
+
+  var grade = document.getElementById("grade-wallpapers");
+
+  WALLPAPERS.forEach(function (wp) {
+    var cartao = document.createElement("article");
+    cartao.className = "cartao-wp";
+    cartao.innerHTML =
+      '<div class="midia">' +
+        '<img src="' + BASE_FOTO + wp.id + '.jpg" alt="Wallpaper ' + wp.nome + '" loading="lazy">' +
+        '<video muted loop playsinline preload="none" poster="' + BASE_FOTO + wp.id + '.jpg"></video>' +
+        '<span class="play" aria-hidden="true">▶</span>' +
+      '</div>' +
+      '<div class="info"><span class="nome">' + wp.nome + '</span>' +
+      '<span class="categoria">' + wp.categoria + '</span></div>';
+
+    var video = cartao.querySelector("video");
+    var carregado = false;
+
+    function tocar() {
+      if (!carregado) { video.src = BASE_VIDEO + wp.id + ".mp4"; carregado = true; }
+      cartao.classList.add("tocando");
+      var p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    function parar() {
+      cartao.classList.remove("tocando");
+      video.pause();
+    }
+
+    cartao.addEventListener("mouseenter", tocar);
+    cartao.addEventListener("mouseleave", parar);
+    // Celular: toque alterna tocar/parar.
+    cartao.addEventListener("click", function () {
+      if (cartao.classList.contains("tocando")) parar(); else tocar();
+    });
+
+    grade.appendChild(cartao);
+  });
+</script>
+</body>
+</html>
