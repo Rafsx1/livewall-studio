@@ -125,6 +125,15 @@
       "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/garota-oni-2.jpg",
       "duracao": "0:13",
       "tamanho": 4030293
+    },
+    {
+      "id": "garota-oni-mascara",
+      "nome": "Garota Oni — A Máscara",
+      "categoria": "Anime",
+      "video": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/garota-oni-mascara.mp4",
+      "foto": "https://raw.githubusercontent.com/Rafsx1/livewall-studio/main/catalogo/garota-oni-mascara.jpg",
+      "duracao": "0:10",
+      "tamanho": 6382704
     }
   ]
 }
